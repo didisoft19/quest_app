@@ -56,8 +56,23 @@ Preferred communication style: Simple, everyday language.
 - Add CDN for static assets and image optimization
 - Consider message queues for background processing (notifications, AI jobs)
 
+### User Roles & Permissions (`shared/permissions.ts`)
+
+| Role | Description | Key Capabilities |
+|------|-------------|------------------|
+| **Guest** | Browse without account | View listings, events, virtual tours |
+| **Individual** | Personal traveler account | All guest + follow, RSVP, save itineraries, use AI planner |
+| **Business** | Content creator account | All individual + create/edit/delete own listings & events, view analytics |
+| **Admin** | Platform administrator | All business + verify listings, feature content, manage users, moderate |
+
+**Permission Checking** (in AuthContext):
+- `can(permission)` - Check single permission
+- `canAny(permissions)` - Check if user has any of the permissions
+- `canCreate()` - Check if user can create listings/events
+- `roleDescription` - Human-readable description of current role
+
 ### Data Models
-- **Users**: Authentication with guest/individual/business account types
+- **Users**: Authentication with guest/individual/business/admin account types
 - **Regions**: Geographic areas for content organization
 - **Listings**: Tourism spots, businesses with optional virtual tour integration
 - **Events**: Time-based events with RSVP functionality
