@@ -51,7 +51,7 @@ export default function EventsScreen() {
     data: eventsData,
     isLoading,
     refetch,
-  } = useQuery({
+  } = useQuery<any[]>({
     queryKey: [eventsUrl],
   });
 
@@ -65,7 +65,7 @@ export default function EventsScreen() {
     (navigation as any).navigate("EventDetail", { id: event.id });
   };
 
-  const events = eventsData || [];
+  const events: any[] = eventsData || [];
 
   const renderHeader = () => (
     <View style={styles.headerContainer}>

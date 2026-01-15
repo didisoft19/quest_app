@@ -25,6 +25,13 @@ import { useRegion } from "@/context/RegionContext";
 import { Spacing } from "@/constants/theme";
 import { getApiUrl } from "@/lib/query-client";
 
+interface DiscoverData {
+  featured: any[];
+  trending: any[];
+  upcomingEvents: any[];
+  recentBusinesses: any[];
+}
+
 export default function DiscoverScreen() {
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
@@ -47,7 +54,7 @@ export default function DiscoverScreen() {
     data: discoverData,
     isLoading,
     refetch,
-  } = useQuery({
+  } = useQuery<DiscoverData>({
     queryKey: [discoverUrl],
   });
 
