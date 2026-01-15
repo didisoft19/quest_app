@@ -300,6 +300,87 @@ Keep the response concise but informative. Format it in a readable way with clea
     }
   });
 
+  // Nigerian state coordinates for weather lookup
+  const stateCoordinates: Record<string, { lat: number; lon: number }> = {
+    "Lagos": { lat: 6.5244, lon: 3.3792 },
+    "Abuja": { lat: 9.0579, lon: 7.4951 },
+    "Cross River": { lat: 5.9631, lon: 8.3300 },
+    "Osun": { lat: 7.5629, lon: 4.5200 },
+    "Plateau": { lat: 9.2182, lon: 9.5175 },
+    "Bauchi": { lat: 10.3158, lon: 9.8442 },
+    "Kano": { lat: 12.0022, lon: 8.5920 },
+    "Rivers": { lat: 4.8156, lon: 7.0498 },
+    "Ogun": { lat: 6.9098, lon: 3.2584 },
+    "Oyo": { lat: 7.8519, lon: 3.9308 },
+    "Kaduna": { lat: 10.5264, lon: 7.4388 },
+    "Enugu": { lat: 6.4584, lon: 7.5464 },
+    "Anambra": { lat: 6.2209, lon: 6.9370 },
+    "Edo": { lat: 6.3350, lon: 5.6037 },
+    "Delta": { lat: 5.7040, lon: 5.9339 },
+    "Kwara": { lat: 8.4799, lon: 4.5418 },
+    "Benue": { lat: 7.3369, lon: 8.7404 },
+  };
+
+  app.get("/api/weather", async (req, res) => {
+    try {
+      const regionName = req.query.region as string;
+      
+      // Default to Lagos if no region specified
+      const coords = stateCoordinates[regionName] || stateCoordinates["Lagos"];
+      
+      // Use Open-Meteo free weather API (no API key required)
+      const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}&current=temperature_2m,weather_code&timezone=Africa/Lagos`;
+      
+      const response = await fetch(weatherUrl);
+      const data = await response.json();
+      
+      if (!data.current) {
+        return res.status(500).json({ error: "Weather data unavailable" });
+      }
+
+      // Map weather codes to conditions and icons
+      const weatherCode = data.current.weather_code;
+      let condition = "Clear";
+      let icon = "sun";
+      
+      if (weatherCode === 0) {
+        condition = "Clear Sky";
+        icon = "sun";
+      } else if (weatherCode >= 1 && weatherCode <= 3) {
+        condition = "Partly Cloudy";
+        icon = "cloud";
+      } else if (weatherCode >= 45 && weatherCode <= 48) {
+        condition = "Foggy";
+        icon = "cloud";
+      } else if (weatherCode >= 51 && weatherCode <= 55) {
+        condition = "Drizzle";
+        icon = "cloud-drizzle";
+      } else if (weatherCode >= 61 && weatherCode <= 67) {
+        condition = "Rainy";
+        icon = "cloud-rain";
+      } else if (weatherCode >= 80 && weatherCode <= 82) {
+        condition = "Showers";
+        icon = "cloud-rain";
+      } else if (weatherCode >= 95 && weatherCode <= 99) {
+        condition = "Thunderstorm";
+        icon = "cloud-lightning";
+      } else {
+        condition = "Cloudy";
+        icon = "cloud";
+      }
+
+      res.json({
+        temperature: Math.round(data.current.temperature_2m),
+        condition,
+        icon,
+        region: regionName || "Lagos",
+      });
+    } catch (error) {
+      console.error("Error fetching weather:", error);
+      res.status(500).json({ error: "Failed to fetch weather data" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
