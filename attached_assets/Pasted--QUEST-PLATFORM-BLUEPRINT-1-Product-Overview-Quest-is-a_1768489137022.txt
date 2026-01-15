@@ -1,0 +1,380 @@
+🧭 QUEST — PLATFORM BLUEPRINT 
+
+1. Product Overview
+
+Quest is a region-based digital discovery platform for tourism, businesses, and events, designed to help users explore places, experience locations virtually, and plan real-world visits using AI.
+
+The platform integrates DreemVR as its virtual tour infrastructure, enabling immersive exploration across all listing categories.
+
+Quest is built to scale from a single state to millions of users nationwide.
+
+
+---
+
+2. Core Principles
+
+Region-first content discovery
+
+Immersive exploration via virtual tours
+
+Verified, trusted listings
+
+AI-assisted planning
+
+Lightweight, scalable infrastructure
+
+No gamification (quests, XP, leaderboards excluded)
+
+3. App Navigation Structure
+
+Bottom Navigation (4 Tabs)
+
+1. Discover
+
+
+2. AI
+
+
+3. Events
+
+
+4. Profile
+
+
+
+Global Header (All Pages)
+
+🔍 Search
+
+🔔 Notifications
+
+🌍 Region Selector (top right)
+
+4. Listing Categories (Unified Model)
+
+Quest supports only three listing categories, all of which can include embedded DreemVR virtual tours:
+
+4.1 Tourism Listings
+
+Purpose: Destination exploration
+
+Features
+
+Attraction or landmark details
+
+Image & video gallery
+
+Embedded DreemVR virtual tour
+
+Location & directions
+
+Add to AI itinerary
+
+Share externally
+
+Region-specific visibility
+
+Admin / tourism authority featuring
+
+4.2 Business Listings
+
+Purpose: Promote local services
+
+Features
+
+Business profile (hotels, restaurants, venues, services)
+
+Description & media gallery
+
+Embedded DreemVR virtual tour (rooms, ambience, walkthroughs)
+
+Verified badge (admin-approved)
+
+Follow business
+
+Followers count
+
+Events hosted by business
+
+Business analytics:
+
+Views
+
+Followers growth
+
+
+Share listing externally
+
+4.3 Event Listings
+
+Purpose: Event discovery & attendance
+
+Features
+
+Event title, description, date & time
+
+Location & organizer
+
+Image & video gallery
+
+Embedded DreemVR virtual tour (venue preview)
+
+RSVP system:
+
+Email capture
+
+Exportable list for organizers
+
+
+Add to Google Calendar
+
+Event reminders
+
+Auto-expiry after event date
+
+Share externally
+
+Region-specific visibility
+
+5. Discover Page
+
+Purpose: Central discovery hub
+
+Sections
+
+Featured slider (region-specific)
+
+Category grid:
+
+Tourism
+
+Businesses
+
+Events
+
+
+Trending listings
+
+Upcoming events
+
+Recently added businesses
+
+
+Admin Controls
+
+Choose featured content per region
+
+Set display order
+
+Set expiry duration
+
+6. AI Page
+
+Purpose: Trip planning & personalization
+
+Features
+
+AI itinerary generator based on:
+
+Region
+
+Interests
+
+Duration
+
+
+AI prioritizes Quest listings before web search
+
+Suggests tourism spots, businesses, and events
+
+Highlights listings with virtual tours
+
+Add itinerary to Google Calendar
+
+Save itinerary to user profile
+
+7. Events Page
+
+Purpose: Dedicated events discovery
+
+Features
+
+Region-filtered event feed
+
+Date filters (Today, This Week, This Month)
+
+RSVP indicators
+
+Calendar sync
+
+Reminder notifications
+
+Auto-expired events hidden
+
+
+8. Profile Page
+
+Individual User
+
+Profile picture
+
+Region preference
+
+Saved itineraries
+
+Followed businesses
+
+RSVP history
+
+Notification settings
+
+
+Business Account (Paid)
+
+Verified badge
+
+Create & manage:
+
+Business listing
+
+Event listings
+
+
+Upload media & virtual tour embeds
+
+Analytics dashboard:
+
+Listing views
+
+Event RSVPs
+
+
+Export RSVP emails
+
+
+Guest User
+
+Browse all regions
+
+View listings & events
+
+No interactions
+
+Prompt to sign up
+
+9. User Roles & Permissions
+
+Role Capabilities
+
+Guest View listings & events
+Individual Follow, RSVP, save itineraries
+Business Create listings & events
+Tourism Authority Region-specific official content
+Moderator Content moderation
+Admin Full platform control
+
+
+
+---
+
+10. Notifications System
+
+New events from followed businesses
+
+Event reminders
+
+Featured listings
+
+Admin announcements
+
+AI itinerary reminders
+
+---11. Admin & Moderation
+
+Admin Dashboard
+
+Create/delete regions
+
+Create/delete categories
+
+Feature listings/events
+
+Assign moderators
+
+Assign tourism authority role
+
+Global announcements
+
+Remove listings or events
+
+
+Moderators
+
+Review & moderate content
+
+Enforce platform guidelines
+12. Virtual Tours (DreemVR Integration)
+
+Virtual tours hosted on DreemVR
+
+Quest stores:
+
+Tour ID
+
+Embed URL
+
+
+Embedded viewer inside listing pages
+
+Lazy-loaded for performance
+
+Mobile-optimized fullscreen support
+
+13. Media & Infrastructure
+
+Images & videos stored on Cloudflare R2 / Amazon S3
+
+Presigned uploads
+
+CDN delivery
+
+Database stores URLs only
+
+14. Technical Architecture (High Level)
+
+Frontend: Next.js + Tailwind CSS
+
+Backend: Node.js + Express
+
+Database: PostgreSQL (Supabase / Neon)
+
+Auth: Firebase Authentication
+
+AI: Google Gemini API
+
+Hosting: Vercel (frontend), Render (backend)
+
+VR: DreemVR (virtual tour hosting)
+
+15. Scalability & Performance
+
+Region-based indexing
+
+Pagination & lazy loading
+
+CDN-served media
+
+Caching for AI results
+
+Stateless backend services
+
+16. Strategic Positioning
+
+Quest = Discovery & distribution layer
+
+DreemVR = Immersive infrastructure
+
+Together, they replace static directories and Matterport-style tools with a discoverable, scalable ecosystem
+
+17. One-Line Summary
+Quest is a region-based discovery platform that lets users explore tourism sites, businesses, and events through immersive virtual tours and AI-powered planning — built for scale and powered by DreemVR.
