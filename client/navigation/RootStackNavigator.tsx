@@ -5,6 +5,7 @@ import MainTabNavigator from "@/navigation/MainTabNavigator";
 import ListingDetailScreen from "@/screens/ListingDetailScreen";
 import EventDetailScreen from "@/screens/EventDetailScreen";
 import CategoryListingsScreen from "@/screens/CategoryListingsScreen";
+import NotificationsScreen from "@/screens/NotificationsScreen";
 import AuthScreen from "@/screens/AuthScreen";
 import { useScreenOptions } from "@/hooks/useScreenOptions";
 
@@ -62,6 +63,13 @@ export default function RootStackNavigator() {
         options={{
           headerTitle: "",
           headerTransparent: true,
+        }}
+      />
+      <Stack.Screen
+        name="Notifications"
+        component={NotificationsScreen}
+        options={{
+          headerTitle: "Notifications",
         }}
       />
     </Stack.Navigator>
