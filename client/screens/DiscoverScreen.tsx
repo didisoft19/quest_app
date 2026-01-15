@@ -169,6 +169,7 @@ export default function DiscoverScreen() {
               keyExtractor={(item) => item.id.toString()}
               contentContainerStyle={styles.horizontalList}
               showsHorizontalScrollIndicator={false}
+              ItemSeparatorComponent={() => <View style={{ width: Spacing.md }} />}
               renderItem={({ item }) => (
                 <ListingCard
                   id={item.id}
@@ -221,6 +222,7 @@ export default function DiscoverScreen() {
               keyExtractor={(item) => item.id.toString()}
               contentContainerStyle={styles.horizontalList}
               showsHorizontalScrollIndicator={false}
+              ItemSeparatorComponent={() => <View style={{ width: Spacing.md }} />}
               renderItem={({ item }) => (
                 <ListingCard
                   id={item.id}
