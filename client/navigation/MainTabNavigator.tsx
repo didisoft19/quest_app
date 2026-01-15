@@ -29,7 +29,7 @@ export default function MainTabNavigator() {
     <Tab.Navigator
       initialRouteName="DiscoverTab"
       screenOptions={{
-        tabBarActiveTintColor: Colors.light.link,
+        tabBarActiveTintColor: theme.tabIconSelected,
         tabBarInactiveTintColor: theme.tabIconDefault,
         tabBarStyle: {
           position: "absolute",

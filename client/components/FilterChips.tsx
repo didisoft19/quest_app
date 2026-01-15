@@ -56,7 +56,7 @@ function Chip({
         styles.chip,
         {
           backgroundColor: isSelected
-            ? Colors.light.link
+            ? Colors.light.forest
             : theme.backgroundSecondary,
         },
         animatedStyle,

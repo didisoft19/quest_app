@@ -2,16 +2,18 @@
 
 ## 1. Brand Identity
 
-**Purpose**: Quest helps travelers discover and explore destinations through immersive virtual tours and AI-powered planning. It's a trusted discovery layer for tourism, local businesses, and events.
+**Purpose**: Quest helps Nigerian travelers discover and explore destinations through immersive DreemVR virtual tours and AI-powered planning. It's a trusted discovery layer for tourism, local businesses, and events across Nigeria's 36 states.
 
-**Aesthetic Direction**: **Editorial/magazine meets organic exploration**
+**Aesthetic Direction**: **Nature-Inspired Organic Design**
+- Earthy, organic color palette inspired by Nigerian landscapes
+- Forest greens, terracotta browns, sage, and cream tones
+- Leaf and nature motifs reflecting Nigeria's biodiversity
+- Soft, rounded corners for a natural, approachable feel
 - Photographic-forward with generous imagery
-- Sophisticated typography with clear hierarchy
 - Breathing whitespace for content to shine
 - Subtle, natural interactions (no harsh animations)
-- Premium feel without being sterile - approachable discovery
 
-**Memorable Element**: Full-bleed imagery with elegant gradient overlays that transition content between sections, creating a sense of journey and exploration.
+**Memorable Element**: Nature-inspired cards with organic earth tones, rounded corners, and elegant gradient overlays that evoke the natural beauty of Nigerian landscapes.
 
 ## 2. Navigation Architecture
 
@@ -106,24 +108,40 @@
 
 ## 4. Color Palette
 
-**Primary**: #1B7F79 (Teal - discovery, exploration, trustworthy)  
-**Primary Variant**: #145C58 (Darker teal for pressed states)  
-**Accent**: #FF7A50 (Warm coral - events, CTAs, highlights)
+**Nature-Inspired Theme - Organic Earth Tones**
 
-**Background**: #FAFAFA (Off-white)  
-**Surface**: #FFFFFF (Cards, modals)  
-**Surface Variant**: #F5F5F5 (Secondary cards)
+**Primary Colors**:  
+- Forest Green: #2D5A3D (Primary - deep, trustworthy, nature-forward)
+- Sage Green: #7A9E8E (Secondary - soft, calming accents)
+- Primary Light: #4A7C6F (Cards, highlights)
 
-**Text Primary**: #1A1A1A  
-**Text Secondary**: #666666  
-**Text Disabled**: #AAAAAA
+**Accent Colors**:  
+- Terracotta: #A67C52 (Warm accent for businesses, CTAs)
+- Wheat Gold: #C4A35A (Highlights, badges, warnings)
+- Earth Brown: #8B6F47 (Secondary accent)
+
+**Background**:  
+- Root: #F5F2ED (Warm cream)
+- Default: #FFFFFF (Cards, modals)
+- Secondary: #EBE8E3 (Muted cream)
+- Tertiary: #E0DDD8 (Darker cream)
+
+**Text**:  
+- Primary: #2D3E36 (Deep forest)
+- Secondary: #5A6B62 (Muted green-gray)
+- Disabled: #8A9A90
 
 **Semantic**:  
-- Success: #4CAF50  
-- Warning: #FFA726  
-- Error: #E53935
+- Success: #4A7C59 (Natural green)
+- Warning: #C4A35A (Wheat gold)
+- Error: #B85C4D (Muted terracotta)
 
-**Gradient Overlay** (for hero images): Linear gradient from rgba(0,0,0,0) to rgba(0,0,0,0.4)
+**Category Colors**:
+- Tourism: Forest Green (#2D5A3D)
+- Businesses: Terracotta (#A67C52)
+- Events: Sage Green (#7A9E8E)
+
+**Gradient Overlay** (for hero images): Linear gradient from rgba(0,0,0,0) to rgba(0,0,0,0.5)
 
 ## 5. Typography
 

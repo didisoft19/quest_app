@@ -61,13 +61,13 @@ export function ListingCard({
   const getCategoryColor = () => {
     switch (category) {
       case "tourism":
-        return Colors.light.link;
+        return Colors.light.forest;
       case "business":
-        return Colors.light.accent;
+        return Colors.light.terracotta;
       case "event":
-        return "#9C27B0";
+        return Colors.light.sage;
       default:
-        return Colors.light.link;
+        return Colors.light.forest;
     }
   };
 

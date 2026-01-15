@@ -23,9 +23,9 @@ interface CategoryGridProps {
 }
 
 const categories: Category[] = [
-  { id: "tourism", name: "Tourism", icon: "map", color: Colors.light.link },
-  { id: "business", name: "Businesses", icon: "briefcase", color: Colors.light.accent },
-  { id: "event", name: "Events", icon: "calendar", color: "#9C27B0" },
+  { id: "tourism", name: "Tourism", icon: "map", color: Colors.light.forest },
+  { id: "business", name: "Businesses", icon: "briefcase", color: Colors.light.terracotta },
+  { id: "event", name: "Events", icon: "gift", color: Colors.light.sage },
 ];
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
