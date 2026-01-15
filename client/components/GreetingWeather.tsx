@@ -1,13 +1,19 @@
-import React, { useMemo } from "react";
-import { View, StyleSheet } from "react-native";
+import React, { useMemo, useState, useEffect } from "react";
+import { View, StyleSheet, ActivityIndicator } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { BlurView } from "expo-blur";
 
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
 import { useRegion } from "@/context/RegionContext";
-import { Spacing, BorderRadius, Colors, Gradients, Shadows } from "@/constants/theme";
+import { getApiUrl } from "@/lib/query-client";
+import { Spacing, BorderRadius, Gradients, Shadows } from "@/constants/theme";
+
+interface WeatherData {
+  temperature: number;
+  condition: string;
+  icon: string;
+}
 
 interface GreetingWeatherProps {
   userName?: string;
@@ -16,6 +22,8 @@ interface GreetingWeatherProps {
 export function GreetingWeather({ userName }: GreetingWeatherProps) {
   const { theme } = useTheme();
   const { selectedRegion } = useRegion();
+  const [weather, setWeather] = useState<WeatherData | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   const greeting = useMemo(() => {
     const hour = new Date().getHours();
@@ -24,16 +32,43 @@ export function GreetingWeather({ userName }: GreetingWeatherProps) {
     return "Good evening";
   }, []);
 
-  const weatherData = useMemo(() => {
-    const weathers = [
-      { temp: 28, condition: "Sunny", icon: "sun" as const },
-      { temp: 31, condition: "Partly Cloudy", icon: "cloud" as const },
-      { temp: 26, condition: "Cloudy", icon: "cloud" as const },
-      { temp: 24, condition: "Light Rain", icon: "cloud-rain" as const },
-    ];
-    const index = Math.floor(Math.random() * weathers.length);
-    return weathers[0];
-  }, []);
+  useEffect(() => {
+    const fetchWeather = async () => {
+      try {
+        setIsLoading(true);
+        const regionName = selectedRegion?.name || "Lagos";
+        const url = new URL("/api/weather", getApiUrl());
+        url.searchParams.set("region", regionName);
+        
+        const response = await fetch(url.toString());
+        if (response.ok) {
+          const data = await response.json();
+          setWeather({
+            temperature: data.temperature,
+            condition: data.condition,
+            icon: data.icon,
+          });
+        }
+      } catch (error) {
+        console.error("Failed to fetch weather:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchWeather();
+  }, [selectedRegion?.id]);
+
+  const getWeatherIcon = (iconName: string): keyof typeof Feather.glyphMap => {
+    const iconMap: Record<string, keyof typeof Feather.glyphMap> = {
+      "sun": "sun",
+      "cloud": "cloud",
+      "cloud-rain": "cloud-rain",
+      "cloud-drizzle": "cloud-drizzle",
+      "cloud-lightning": "cloud-lightning",
+    };
+    return iconMap[iconName] || "sun";
+  };
 
   return (
     <View style={styles.container}>
@@ -53,14 +88,22 @@ export function GreetingWeather({ userName }: GreetingWeatherProps) {
         style={[styles.weatherCard, Shadows.floating]}
       >
         <View style={styles.weatherIcon}>
-          <Feather name={weatherData.icon} size={22} color="#FFFFFF" />
+          {isLoading ? (
+            <ActivityIndicator size="small" color="#FFFFFF" />
+          ) : (
+            <Feather 
+              name={weather ? getWeatherIcon(weather.icon) : "sun"} 
+              size={22} 
+              color="#FFFFFF" 
+            />
+          )}
         </View>
         <View style={styles.weatherInfo}>
           <ThemedText type="h3" style={styles.weatherTemp}>
-            {weatherData.temp}°C
+            {isLoading ? "--" : `${weather?.temperature || 28}°C`}
           </ThemedText>
           <ThemedText type="caption" style={styles.weatherCondition}>
-            {weatherData.condition}
+            {isLoading ? "Loading..." : (weather?.condition || "Clear")}
           </ThemedText>
         </View>
       </LinearGradient>
