@@ -59,15 +59,18 @@ function CategoryItem({
       onPressOut={handlePressOut}
       style={[
         styles.categoryItem,
-        { backgroundColor: theme.backgroundDefault },
-        Shadows.card,
+        { 
+          backgroundColor: theme.backgroundDefault,
+          borderWidth: 1,
+          borderColor: theme.border,
+        },
         animatedStyle,
       ]}
     >
-      <View style={[styles.iconContainer, { backgroundColor: category.color + "15" }]}>
-        <Feather name={category.icon} size={24} color={category.color} />
+      <View style={[styles.iconContainer, { backgroundColor: category.color }]}>
+        <Feather name={category.icon} size={20} color="#FFFFFF" />
       </View>
-      <ThemedText type="small" style={styles.categoryName}>
+      <ThemedText type="small" style={[styles.categoryName, { color: theme.text }]}>
         {category.name}
       </ThemedText>
     </AnimatedPressable>
@@ -94,24 +97,27 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: Spacing.lg,
     marginBottom: Spacing.xl,
-    gap: Spacing.md,
+    gap: Spacing.sm,
   },
   categoryItem: {
     flex: 1,
-    alignItems: "center",
-    padding: Spacing.lg,
-    borderRadius: BorderRadius.md,
-  },
-  iconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: Spacing.sm,
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.sm,
+    borderRadius: BorderRadius.lg,
+    gap: Spacing.xs,
+  },
+  iconContainer: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
   },
   categoryName: {
     fontWeight: "600",
-    textAlign: "center",
+    fontSize: 12,
   },
 });
