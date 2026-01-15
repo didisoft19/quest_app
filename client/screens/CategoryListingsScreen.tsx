@@ -1,0 +1,285 @@
+import React, { useState, useMemo } from "react";
+import {
+  View,
+  StyleSheet,
+  FlatList,
+  Pressable,
+  RefreshControl,
+  Dimensions,
+} from "react-native";
+import { useRoute, useNavigation, RouteProp } from "@react-navigation/native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useQuery } from "@tanstack/react-query";
+import { Feather } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+
+import { ThemedText } from "@/components/ThemedText";
+import { ThemedView } from "@/components/ThemedView";
+import { ListingCard } from "@/components/ListingCard";
+import { EmptyState } from "@/components/EmptyState";
+import { useTheme } from "@/hooks/useTheme";
+import { useRegion } from "@/context/RegionContext";
+import { Spacing, BorderRadius, Colors, Gradients, Shadows } from "@/constants/theme";
+
+type CategoryListingsRouteProp = RouteProp<
+  { CategoryListings: { category: string } },
+  "CategoryListings"
+>;
+
+const { width: SCREEN_WIDTH } = Dimensions.get("window");
+const CARD_WIDTH = (SCREEN_WIDTH - Spacing.lg * 2 - Spacing.md) / 2;
+
+type SortOption = "recent" | "popular" | "alphabetical";
+
+const filterOptions: { id: SortOption; label: string; icon: keyof typeof Feather.glyphMap }[] = [
+  { id: "recent", label: "Recent", icon: "clock" },
+  { id: "popular", label: "Popular", icon: "trending-up" },
+  { id: "alphabetical", label: "A-Z", icon: "type" },
+];
+
+export default function CategoryListingsScreen() {
+  const route = useRoute<CategoryListingsRouteProp>();
+  const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
+  const { theme } = useTheme();
+  const { selectedRegion } = useRegion();
+
+  const category = route.params?.category || "tourism";
+  const [activeFilter, setActiveFilter] = useState<SortOption>("recent");
+  const [refreshing, setRefreshing] = useState(false);
+
+  const getCategoryTitle = () => {
+    switch (category) {
+      case "tourism":
+        return "Tourism Spots";
+      case "business":
+        return "Businesses";
+      case "event":
+        return "Events";
+      default:
+        return "Listings";
+    }
+  };
+
+  const getCategoryGradient = () => {
+    switch (category) {
+      case "tourism":
+        return Gradients.forest;
+      case "business":
+        return Gradients.sunset;
+      case "event":
+        return Gradients.sage;
+      default:
+        return Gradients.forest;
+    }
+  };
+
+  const apiUrl = useMemo(() => {
+    let url = `/api/listings?category=${category}`;
+    if (selectedRegion?.id) {
+      url += `&regionId=${selectedRegion.id}`;
+    }
+    return url;
+  }, [category, selectedRegion?.id]);
+
+  const { data: listings = [], isLoading, refetch } = useQuery<any[]>({
+    queryKey: [apiUrl],
+  });
+
+  const sortedListings = useMemo(() => {
+    const sorted = [...listings];
+    switch (activeFilter) {
+      case "popular":
+        return sorted.sort((a, b) => (b.viewCount || 0) - (a.viewCount || 0));
+      case "alphabetical":
+        return sorted.sort((a, b) => a.title.localeCompare(b.title));
+      case "recent":
+      default:
+        return sorted.sort(
+          (a, b) =>
+            new Date(b.createdAt || 0).getTime() -
+            new Date(a.createdAt || 0).getTime()
+        );
+    }
+  }, [listings, activeFilter]);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await refetch();
+    setRefreshing(false);
+  };
+
+  const handleListingPress = (item: any) => {
+    if (category === "event") {
+      (navigation as any).navigate("EventDetail", { id: item.id });
+    } else {
+      (navigation as any).navigate("ListingDetail", { id: item.id });
+    }
+  };
+
+  const renderFilterChip = ({ id, label, icon }: typeof filterOptions[0]) => {
+    const isActive = activeFilter === id;
+    return (
+      <Pressable
+        key={id}
+        onPress={() => setActiveFilter(id)}
+        style={[
+          styles.filterChip,
+          isActive
+            ? { backgroundColor: Colors.light.forest }
+            : { backgroundColor: theme.backgroundDefault, borderWidth: 1, borderColor: theme.border },
+        ]}
+      >
+        <Feather
+          name={icon}
+          size={14}
+          color={isActive ? "#FFFFFF" : theme.textSecondary}
+        />
+        <ThemedText
+          type="caption"
+          style={[
+            styles.filterLabel,
+            { color: isActive ? "#FFFFFF" : theme.text },
+          ]}
+        >
+          {label}
+        </ThemedText>
+      </Pressable>
+    );
+  };
+
+  const renderItem = ({ item, index }: { item: any; index: number }) => (
+    <View style={[styles.gridItem, index % 2 === 0 ? styles.gridItemLeft : styles.gridItemRight]}>
+      <ListingCard
+        id={item.id}
+        title={item.title}
+        category={category as "tourism" | "business" | "event"}
+        imageUrl={item.imageUrl}
+        location={item.address}
+        isVerified={item.isVerified}
+        hasVirtualTour={!!item.virtualTourUrl}
+        onPress={() => handleListingPress(item)}
+        size="large"
+      />
+    </View>
+  );
+
+  const renderHeader = () => (
+    <View style={styles.headerContent}>
+      <LinearGradient
+        colors={getCategoryGradient()}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.heroGradient}
+      >
+        <ThemedText type="h1" style={styles.heroTitle}>
+          {getCategoryTitle()}
+        </ThemedText>
+        <ThemedText type="body" style={styles.heroSubtitle}>
+          {selectedRegion
+            ? `Explore ${selectedRegion.name}`
+            : "Discover across Nigeria"}
+        </ThemedText>
+        <ThemedText type="caption" style={styles.resultCount}>
+          {sortedListings.length} {sortedListings.length === 1 ? "result" : "results"}
+        </ThemedText>
+      </LinearGradient>
+
+      <View style={styles.filterRow}>
+        {filterOptions.map(renderFilterChip)}
+      </View>
+    </View>
+  );
+
+  const renderEmpty = () => (
+    <EmptyState
+      image={require("../../assets/images/empty-tourism.png")}
+      title={`No ${getCategoryTitle().toLowerCase()} found`}
+      description={
+        selectedRegion
+          ? `Check back soon for new listings in ${selectedRegion.name}`
+          : "Select a region to discover local listings"
+      }
+    />
+  );
+
+  return (
+    <ThemedView style={styles.container}>
+      <FlatList
+        data={sortedListings}
+        keyExtractor={(item) => item.id.toString()}
+        numColumns={2}
+        contentContainerStyle={[
+          styles.listContent,
+          { paddingBottom: insets.bottom + Spacing.xl },
+        ]}
+        ListHeaderComponent={renderHeader}
+        ListEmptyComponent={!isLoading ? renderEmpty : null}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={Colors.light.forest}
+          />
+        }
+        renderItem={renderItem}
+      />
+    </ThemedView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  listContent: {
+    paddingHorizontal: Spacing.lg,
+  },
+  headerContent: {
+    marginBottom: Spacing.lg,
+  },
+  heroGradient: {
+    paddingVertical: Spacing["3xl"],
+    paddingHorizontal: Spacing.xl,
+    borderRadius: BorderRadius.xl,
+    marginBottom: Spacing.lg,
+    ...Shadows.floating,
+  },
+  heroTitle: {
+    color: "#FFFFFF",
+    marginBottom: Spacing.xs,
+  },
+  heroSubtitle: {
+    color: "rgba(255,255,255,0.9)",
+    marginBottom: Spacing.sm,
+  },
+  resultCount: {
+    color: "rgba(255,255,255,0.7)",
+  },
+  filterRow: {
+    flexDirection: "row",
+    gap: Spacing.sm,
+  },
+  filterChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.md,
+    borderRadius: BorderRadius.full,
+    gap: Spacing.xs,
+  },
+  filterLabel: {
+    fontWeight: "600",
+  },
+  gridItem: {
+    width: CARD_WIDTH,
+    marginBottom: Spacing.md,
+  },
+  gridItemLeft: {
+    marginRight: Spacing.md / 2,
+  },
+  gridItemRight: {
+    marginLeft: Spacing.md / 2,
+  },
+});
