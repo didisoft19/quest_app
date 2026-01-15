@@ -58,6 +58,12 @@ export function ListingCard({
     large: { width: "100%" as const, height: 200 },
   };
 
+  const imageHeights = {
+    small: 100,
+    medium: 140,
+    large: 120,
+  };
+
   const getCategoryColor = () => {
     switch (category) {
       case "tourism":
@@ -86,7 +92,7 @@ export function ListingCard({
         animatedStyle,
       ]}
     >
-      <View style={styles.imageContainer}>
+      <View style={[styles.imageContainer, { height: imageHeights[size] }]}>
         {imageUrl ? (
           <Image
             source={{ uri: imageUrl }}
@@ -164,8 +170,8 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   imageContainer: {
-    flex: 1,
     position: "relative",
+    overflow: "hidden",
   },
   image: {
     width: "100%",
