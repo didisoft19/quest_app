@@ -1,38 +1,364 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import {
+  users,
+  regions,
+  listings,
+  events,
+  rsvps,
+  follows,
+  itineraries,
+  type User,
+  type InsertUser,
+  type Region,
+  type InsertRegion,
+  type Listing,
+  type InsertListing,
+  type Event,
+  type InsertEvent,
+  type Rsvp,
+  type InsertRsvp,
+  type Follow,
+  type InsertFollow,
+  type Itinerary,
+  type InsertItinerary,
+} from "@shared/schema";
+import { db } from "./db";
+import { eq, desc, and, gte, lte, sql } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+
+  getRegions(): Promise<Region[]>;
+  getRegion(id: number): Promise<Region | undefined>;
+  createRegion(region: InsertRegion): Promise<Region>;
+
+  getListings(regionId?: number, category?: string): Promise<Listing[]>;
+  getListing(id: number): Promise<Listing | undefined>;
+  createListing(listing: InsertListing): Promise<Listing>;
+  getFeaturedListings(regionId?: number): Promise<Listing[]>;
+  getTrendingListings(regionId?: number): Promise<Listing[]>;
+  getRecentBusinesses(regionId?: number): Promise<Listing[]>;
+  incrementListingViews(id: number): Promise<void>;
+
+  getEvents(regionId?: number, dateFilter?: string): Promise<any[]>;
+  getEvent(id: number): Promise<Event | undefined>;
+  createEvent(event: InsertEvent): Promise<Event>;
+  getUpcomingEvents(regionId?: number, limit?: number): Promise<any[]>;
+
+  getRsvps(eventId: number): Promise<Rsvp[]>;
+  getRsvp(eventId: number, userId?: string, email?: string): Promise<Rsvp | undefined>;
+  createRsvp(rsvp: InsertRsvp): Promise<Rsvp>;
+  getUserRsvps(userId: string): Promise<any[]>;
+
+  getFollows(userId: string): Promise<any[]>;
+  getFollow(userId: string, listingId: number): Promise<Follow | undefined>;
+  createFollow(follow: InsertFollow): Promise<Follow>;
+  deleteFollow(userId: string, listingId: number): Promise<void>;
+  getFollowerCount(listingId: number): Promise<number>;
+
+  getItineraries(userId: string): Promise<Itinerary[]>;
+  getItinerary(id: number): Promise<Itinerary | undefined>;
+  createItinerary(itinerary: InsertItinerary): Promise<Itinerary>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
-  }
-
+export class DatabaseStorage implements IStorage {
   async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
+    const [user] = await db.insert(users).values(insertUser).returning();
     return user;
+  }
+
+  async getRegions(): Promise<Region[]> {
+    return db.select().from(regions).orderBy(regions.name);
+  }
+
+  async getRegion(id: number): Promise<Region | undefined> {
+    const [region] = await db.select().from(regions).where(eq(regions.id, id));
+    return region || undefined;
+  }
+
+  async createRegion(region: InsertRegion): Promise<Region> {
+    const [created] = await db.insert(regions).values(region).returning();
+    return created;
+  }
+
+  async getListings(regionId?: number, category?: string): Promise<Listing[]> {
+    let query = db.select().from(listings);
+    
+    if (regionId && category) {
+      return db.select().from(listings)
+        .where(and(eq(listings.regionId, regionId), eq(listings.category, category)))
+        .orderBy(desc(listings.createdAt));
+    } else if (regionId) {
+      return db.select().from(listings)
+        .where(eq(listings.regionId, regionId))
+        .orderBy(desc(listings.createdAt));
+    } else if (category) {
+      return db.select().from(listings)
+        .where(eq(listings.category, category))
+        .orderBy(desc(listings.createdAt));
+    }
+    
+    return db.select().from(listings).orderBy(desc(listings.createdAt));
+  }
+
+  async getListing(id: number): Promise<Listing | undefined> {
+    const [listing] = await db.select().from(listings).where(eq(listings.id, id));
+    return listing || undefined;
+  }
+
+  async createListing(listing: InsertListing): Promise<Listing> {
+    const [created] = await db.insert(listings).values(listing).returning();
+    return created;
+  }
+
+  async getFeaturedListings(regionId?: number): Promise<Listing[]> {
+    if (regionId) {
+      return db.select().from(listings)
+        .where(and(eq(listings.isFeatured, true), eq(listings.regionId, regionId)))
+        .orderBy(desc(listings.createdAt))
+        .limit(5);
+    }
+    return db.select().from(listings)
+      .where(eq(listings.isFeatured, true))
+      .orderBy(desc(listings.createdAt))
+      .limit(5);
+  }
+
+  async getTrendingListings(regionId?: number): Promise<Listing[]> {
+    if (regionId) {
+      return db.select().from(listings)
+        .where(eq(listings.regionId, regionId))
+        .orderBy(desc(listings.viewCount))
+        .limit(10);
+    }
+    return db.select().from(listings)
+      .orderBy(desc(listings.viewCount))
+      .limit(10);
+  }
+
+  async getRecentBusinesses(regionId?: number): Promise<Listing[]> {
+    if (regionId) {
+      return db.select().from(listings)
+        .where(and(eq(listings.category, "business"), eq(listings.regionId, regionId)))
+        .orderBy(desc(listings.createdAt))
+        .limit(10);
+    }
+    return db.select().from(listings)
+      .where(eq(listings.category, "business"))
+      .orderBy(desc(listings.createdAt))
+      .limit(10);
+  }
+
+  async incrementListingViews(id: number): Promise<void> {
+    await db.update(listings)
+      .set({ viewCount: sql`${listings.viewCount} + 1` })
+      .where(eq(listings.id, id));
+  }
+
+  async getEvents(regionId?: number, dateFilter?: string): Promise<any[]> {
+    const now = new Date();
+    let startDate = now;
+    let endDate: Date | undefined;
+
+    if (dateFilter === "today") {
+      endDate = new Date(now);
+      endDate.setHours(23, 59, 59, 999);
+    } else if (dateFilter === "week") {
+      endDate = new Date(now);
+      endDate.setDate(endDate.getDate() + 7);
+    } else if (dateFilter === "month") {
+      endDate = new Date(now);
+      endDate.setMonth(endDate.getMonth() + 1);
+    }
+
+    let baseQuery = db.select({
+      id: events.id,
+      title: events.title,
+      description: events.description,
+      regionId: events.regionId,
+      listingId: events.listingId,
+      organizerId: events.organizerId,
+      imageUrl: events.imageUrl,
+      virtualTourUrl: events.virtualTourUrl,
+      address: events.address,
+      latitude: events.latitude,
+      longitude: events.longitude,
+      startDate: events.startDate,
+      endDate: events.endDate,
+      isFeatured: events.isFeatured,
+      createdAt: events.createdAt,
+      rsvpCount: sql<number>`(SELECT COUNT(*) FROM ${rsvps} WHERE ${rsvps.eventId} = ${events.id})`,
+    }).from(events);
+
+    if (regionId && endDate) {
+      return baseQuery
+        .where(and(
+          eq(events.regionId, regionId),
+          gte(events.startDate, startDate),
+          lte(events.startDate, endDate)
+        ))
+        .orderBy(events.startDate);
+    } else if (regionId) {
+      return baseQuery
+        .where(and(eq(events.regionId, regionId), gte(events.startDate, startDate)))
+        .orderBy(events.startDate);
+    } else if (endDate) {
+      return baseQuery
+        .where(and(gte(events.startDate, startDate), lte(events.startDate, endDate)))
+        .orderBy(events.startDate);
+    }
+
+    return baseQuery
+      .where(gte(events.startDate, startDate))
+      .orderBy(events.startDate);
+  }
+
+  async getEvent(id: number): Promise<Event | undefined> {
+    const [event] = await db.select().from(events).where(eq(events.id, id));
+    return event || undefined;
+  }
+
+  async createEvent(event: InsertEvent): Promise<Event> {
+    const [created] = await db.insert(events).values(event).returning();
+    return created;
+  }
+
+  async getUpcomingEvents(regionId?: number, limit: number = 5): Promise<any[]> {
+    const now = new Date();
+    
+    const baseQuery = db.select({
+      id: events.id,
+      title: events.title,
+      description: events.description,
+      regionId: events.regionId,
+      imageUrl: events.imageUrl,
+      virtualTourUrl: events.virtualTourUrl,
+      address: events.address,
+      startDate: events.startDate,
+      rsvpCount: sql<number>`(SELECT COUNT(*) FROM ${rsvps} WHERE ${rsvps.eventId} = ${events.id})`,
+    }).from(events);
+
+    if (regionId) {
+      return baseQuery
+        .where(and(eq(events.regionId, regionId), gte(events.startDate, now)))
+        .orderBy(events.startDate)
+        .limit(limit);
+    }
+
+    return baseQuery
+      .where(gte(events.startDate, now))
+      .orderBy(events.startDate)
+      .limit(limit);
+  }
+
+  async getRsvps(eventId: number): Promise<Rsvp[]> {
+    return db.select().from(rsvps).where(eq(rsvps.eventId, eventId));
+  }
+
+  async getRsvp(eventId: number, userId?: string, email?: string): Promise<Rsvp | undefined> {
+    if (userId) {
+      const [rsvp] = await db.select().from(rsvps)
+        .where(and(eq(rsvps.eventId, eventId), eq(rsvps.userId, userId)));
+      return rsvp || undefined;
+    }
+    if (email) {
+      const [rsvp] = await db.select().from(rsvps)
+        .where(and(eq(rsvps.eventId, eventId), eq(rsvps.email, email)));
+      return rsvp || undefined;
+    }
+    return undefined;
+  }
+
+  async createRsvp(rsvp: InsertRsvp): Promise<Rsvp> {
+    const [created] = await db.insert(rsvps).values(rsvp).returning();
+    return created;
+  }
+
+  async getUserRsvps(userId: string): Promise<any[]> {
+    return db.select({
+      id: rsvps.id,
+      eventId: rsvps.eventId,
+      email: rsvps.email,
+      createdAt: rsvps.createdAt,
+      event: {
+        id: events.id,
+        title: events.title,
+        startDate: events.startDate,
+        imageUrl: events.imageUrl,
+      },
+    })
+    .from(rsvps)
+    .leftJoin(events, eq(rsvps.eventId, events.id))
+    .where(eq(rsvps.userId, userId))
+    .orderBy(desc(rsvps.createdAt));
+  }
+
+  async getFollows(userId: string): Promise<any[]> {
+    return db.select({
+      id: follows.id,
+      listingId: follows.listingId,
+      createdAt: follows.createdAt,
+      listing: {
+        id: listings.id,
+        title: listings.title,
+        imageUrl: listings.imageUrl,
+      },
+    })
+    .from(follows)
+    .leftJoin(listings, eq(follows.listingId, listings.id))
+    .where(eq(follows.userId, userId))
+    .orderBy(desc(follows.createdAt));
+  }
+
+  async getFollow(userId: string, listingId: number): Promise<Follow | undefined> {
+    const [follow] = await db.select().from(follows)
+      .where(and(eq(follows.userId, userId), eq(follows.listingId, listingId)));
+    return follow || undefined;
+  }
+
+  async createFollow(follow: InsertFollow): Promise<Follow> {
+    const [created] = await db.insert(follows).values(follow).returning();
+    return created;
+  }
+
+  async deleteFollow(userId: string, listingId: number): Promise<void> {
+    await db.delete(follows)
+      .where(and(eq(follows.userId, userId), eq(follows.listingId, listingId)));
+  }
+
+  async getFollowerCount(listingId: number): Promise<number> {
+    const result = await db.select({ count: sql<number>`count(*)` })
+      .from(follows)
+      .where(eq(follows.listingId, listingId));
+    return result[0]?.count || 0;
+  }
+
+  async getItineraries(userId: string): Promise<Itinerary[]> {
+    return db.select().from(itineraries)
+      .where(eq(itineraries.userId, userId))
+      .orderBy(desc(itineraries.createdAt));
+  }
+
+  async getItinerary(id: number): Promise<Itinerary | undefined> {
+    const [itinerary] = await db.select().from(itineraries).where(eq(itineraries.id, id));
+    return itinerary || undefined;
+  }
+
+  async createItinerary(itinerary: InsertItinerary): Promise<Itinerary> {
+    const [created] = await db.insert(itineraries).values(itinerary).returning();
+    return created;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

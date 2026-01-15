@@ -1,12 +1,22 @@
 import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+
 import MainTabNavigator from "@/navigation/MainTabNavigator";
-import ModalScreen from "@/screens/ModalScreen";
+import ListingDetailScreen from "@/screens/ListingDetailScreen";
+import EventDetailScreen from "@/screens/EventDetailScreen";
+import AuthScreen from "@/screens/AuthScreen";
 import { useScreenOptions } from "@/hooks/useScreenOptions";
 
 export type RootStackParamList = {
   Main: undefined;
-  Modal: undefined;
+  ListingDetail: { id: number; category: string };
+  EventDetail: { id: number };
+  Auth: { isRegister?: boolean };
+  Search: undefined;
+  Notifications: undefined;
+  CategoryListings: { category: string };
+  Settings: undefined;
+  CreateListing: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -22,11 +32,27 @@ export default function RootStackNavigator() {
         options={{ headerShown: false }}
       />
       <Stack.Screen
-        name="Modal"
-        component={ModalScreen}
+        name="ListingDetail"
+        component={ListingDetailScreen}
+        options={{
+          headerTitle: "",
+          headerTransparent: true,
+        }}
+      />
+      <Stack.Screen
+        name="EventDetail"
+        component={EventDetailScreen}
+        options={{
+          headerTitle: "",
+          headerTransparent: true,
+        }}
+      />
+      <Stack.Screen
+        name="Auth"
+        component={AuthScreen}
         options={{
           presentation: "modal",
-          headerTitle: "Modal",
+          headerTitle: "",
         }}
       />
     </Stack.Navigator>

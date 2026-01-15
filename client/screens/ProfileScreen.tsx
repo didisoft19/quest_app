@@ -1,26 +1,467 @@
+import React, { useState } from "react";
+import { View, StyleSheet, Pressable, Image, FlatList } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
+import { useNavigation } from "@react-navigation/native";
+import { Feather } from "@expo/vector-icons";
+import { useQuery } from "@tanstack/react-query";
+import * as Haptics from "expo-haptics";
 
+import { ThemedText } from "@/components/ThemedText";
+import { ThemedView } from "@/components/ThemedView";
+import { Button } from "@/components/Button";
+import { Card } from "@/components/Card";
+import { EmptyState } from "@/components/EmptyState";
 import { KeyboardAwareScrollViewCompat } from "@/components/KeyboardAwareScrollViewCompat";
 import { useTheme } from "@/hooks/useTheme";
-import { Spacing } from "@/constants/theme";
+import { useAuth } from "@/context/AuthContext";
+import { useRegion } from "@/context/RegionContext";
+import { Spacing, BorderRadius, Colors, Shadows } from "@/constants/theme";
+
+type ProfileTab = "itineraries" | "following" | "rsvps";
+
+const profileTabs: { id: ProfileTab; label: string; icon: string }[] = [
+  { id: "itineraries", label: "Itineraries", icon: "map" },
+  { id: "following", label: "Following", icon: "heart" },
+  { id: "rsvps", label: "RSVPs", icon: "calendar" },
+];
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const tabBarHeight = useBottomTabBarHeight();
   const { theme } = useTheme();
+  const { user, isAuthenticated, logout } = useAuth();
+  const { selectedRegion } = useRegion();
+  const navigation = useNavigation();
+
+  const [activeTab, setActiveTab] = useState<ProfileTab>("itineraries");
+
+  const { data: itineraries } = useQuery({
+    queryKey: ["/api/itineraries"],
+    enabled: isAuthenticated,
+  });
+
+  const { data: following } = useQuery({
+    queryKey: ["/api/user/following"],
+    enabled: isAuthenticated,
+  });
+
+  const { data: rsvps } = useQuery({
+    queryKey: ["/api/user/rsvps"],
+    enabled: isAuthenticated,
+  });
+
+  const handleLogout = async () => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    await logout();
+  };
+
+  const renderGuestProfile = () => (
+    <View style={styles.guestContainer}>
+      <View style={styles.guestIconContainer}>
+        <Feather name="user" size={48} color={theme.textSecondary} />
+      </View>
+      <ThemedText type="h2" style={styles.guestTitle}>
+        Welcome to Quest
+      </ThemedText>
+      <ThemedText
+        type="body"
+        style={[styles.guestSubtitle, { color: theme.textSecondary }]}
+      >
+        Sign in to save itineraries, follow businesses, and RSVP to events
+      </ThemedText>
+      <Button
+        onPress={() => (navigation as any).navigate("Auth")}
+        style={styles.signInButton}
+      >
+        Sign In
+      </Button>
+      <Pressable
+        onPress={() => (navigation as any).navigate("Auth", { isRegister: true })}
+        style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }]}
+      >
+        <ThemedText type="link" style={styles.registerLink}>
+          Create an account
+        </ThemedText>
+      </Pressable>
+    </View>
+  );
+
+  const renderProfileHeader = () => (
+    <View style={styles.profileHeader}>
+      <View style={styles.avatarContainer}>
+        {user?.avatarUrl ? (
+          <Image source={{ uri: user.avatarUrl }} style={styles.avatar} />
+        ) : (
+          <View
+            style={[
+              styles.avatarPlaceholder,
+              { backgroundColor: Colors.light.link },
+            ]}
+          >
+            <ThemedText type="h1" style={{ color: "#fff" }}>
+              {user?.displayName?.[0]?.toUpperCase() ||
+                user?.username?.[0]?.toUpperCase() ||
+                "U"}
+            </ThemedText>
+          </View>
+        )}
+      </View>
+      <ThemedText type="h2" style={styles.displayName}>
+        {user?.displayName || user?.username}
+      </ThemedText>
+      {selectedRegion ? (
+        <View style={styles.regionBadge}>
+          <Feather name="map-pin" size={14} color={Colors.light.link} />
+          <ThemedText type="small" style={{ color: Colors.light.link }}>
+            {selectedRegion.name}
+          </ThemedText>
+        </View>
+      ) : null}
+      {user?.accountType === "business" ? (
+        <View
+          style={[
+            styles.accountTypeBadge,
+            { backgroundColor: Colors.light.accent },
+          ]}
+        >
+          <Feather name="briefcase" size={12} color="#fff" />
+          <ThemedText type="caption" style={{ color: "#fff", fontWeight: "600" }}>
+            Business Account
+          </ThemedText>
+        </View>
+      ) : null}
+    </View>
+  );
+
+  const renderTabs = () => (
+    <View style={styles.tabsContainer}>
+      {profileTabs.map((tab) => (
+        <Pressable
+          key={tab.id}
+          onPress={() => {
+            Haptics.selectionAsync();
+            setActiveTab(tab.id);
+          }}
+          style={[
+            styles.tab,
+            activeTab === tab.id && {
+              borderBottomColor: Colors.light.link,
+              borderBottomWidth: 2,
+            },
+          ]}
+        >
+          <Feather
+            name={tab.icon as any}
+            size={18}
+            color={activeTab === tab.id ? Colors.light.link : theme.textSecondary}
+          />
+          <ThemedText
+            type="small"
+            style={{
+              color: activeTab === tab.id ? Colors.light.link : theme.textSecondary,
+              fontWeight: activeTab === tab.id ? "600" : "400",
+            }}
+          >
+            {tab.label}
+          </ThemedText>
+        </Pressable>
+      ))}
+    </View>
+  );
+
+  const renderTabContent = () => {
+    switch (activeTab) {
+      case "itineraries":
+        const itineraryList = itineraries || [];
+        if (itineraryList.length === 0) {
+          return (
+            <EmptyState
+              image={require("../../assets/images/empty-itineraries.png")}
+              title="No saved itineraries"
+              description="Use the AI Trip Planner to create personalized itineraries"
+            />
+          );
+        }
+        return (
+          <View style={styles.listContainer}>
+            {itineraryList.map((itinerary: any) => (
+              <Card key={itinerary.id} elevation={1} style={styles.listCard}>
+                <View style={styles.cardHeader}>
+                  <Feather name="map" size={18} color={Colors.light.link} />
+                  <ThemedText type="h4" style={{ flex: 1 }}>
+                    {itinerary.title}
+                  </ThemedText>
+                </View>
+                <ThemedText
+                  type="caption"
+                  style={{ color: theme.textSecondary }}
+                >
+                  Created {new Date(itinerary.createdAt).toLocaleDateString()}
+                </ThemedText>
+              </Card>
+            ))}
+          </View>
+        );
+
+      case "following":
+        const followingList = following || [];
+        if (followingList.length === 0) {
+          return (
+            <EmptyState
+              image={require("../../assets/images/empty-following.png")}
+              title="Not following anyone"
+              description="Follow businesses to get updates on their events and offers"
+            />
+          );
+        }
+        return (
+          <View style={styles.listContainer}>
+            {followingList.map((business: any) => (
+              <Card key={business.id} elevation={1} style={styles.listCard}>
+                <View style={styles.cardHeader}>
+                  <Feather name="briefcase" size={18} color={Colors.light.accent} />
+                  <ThemedText type="h4" style={{ flex: 1 }}>
+                    {business.title}
+                  </ThemedText>
+                </View>
+              </Card>
+            ))}
+          </View>
+        );
+
+      case "rsvps":
+        const rsvpList = rsvps || [];
+        if (rsvpList.length === 0) {
+          return (
+            <EmptyState
+              image={require("../../assets/images/empty-events.png")}
+              title="No RSVPs yet"
+              description="RSVP to events to keep track of your plans"
+            />
+          );
+        }
+        return (
+          <View style={styles.listContainer}>
+            {rsvpList.map((rsvp: any) => (
+              <Card key={rsvp.id} elevation={1} style={styles.listCard}>
+                <View style={styles.cardHeader}>
+                  <Feather name="calendar" size={18} color="#9C27B0" />
+                  <ThemedText type="h4" style={{ flex: 1 }}>
+                    {rsvp.event?.title || "Event"}
+                  </ThemedText>
+                </View>
+                <ThemedText
+                  type="caption"
+                  style={{ color: theme.textSecondary }}
+                >
+                  {rsvp.event?.startDate
+                    ? new Date(rsvp.event.startDate).toLocaleDateString()
+                    : ""}
+                </ThemedText>
+              </Card>
+            ))}
+          </View>
+        );
+    }
+  };
+
+  const renderSettings = () => (
+    <View style={styles.settingsContainer}>
+      <Pressable
+        onPress={() => (navigation as any).navigate("Settings")}
+        style={[
+          styles.settingsItem,
+          { backgroundColor: theme.backgroundDefault },
+        ]}
+      >
+        <Feather name="settings" size={20} color={theme.text} />
+        <ThemedText type="body" style={{ flex: 1 }}>
+          Settings
+        </ThemedText>
+        <Feather name="chevron-right" size={20} color={theme.textSecondary} />
+      </Pressable>
+
+      {user?.accountType === "business" ? (
+        <Pressable
+          onPress={() => (navigation as any).navigate("CreateListing")}
+          style={[
+            styles.settingsItem,
+            { backgroundColor: theme.backgroundDefault },
+          ]}
+        >
+          <Feather name="plus-circle" size={20} color={Colors.light.accent} />
+          <ThemedText type="body" style={{ flex: 1 }}>
+            Create Listing
+          </ThemedText>
+          <Feather name="chevron-right" size={20} color={theme.textSecondary} />
+        </Pressable>
+      ) : null}
+
+      <Pressable
+        onPress={handleLogout}
+        style={[
+          styles.settingsItem,
+          { backgroundColor: theme.backgroundDefault },
+        ]}
+      >
+        <Feather name="log-out" size={20} color={Colors.light.error} />
+        <ThemedText type="body" style={{ flex: 1, color: Colors.light.error }}>
+          Sign Out
+        </ThemedText>
+      </Pressable>
+    </View>
+  );
+
+  if (!isAuthenticated) {
+    return (
+      <ThemedView style={styles.container}>
+        <KeyboardAwareScrollViewCompat
+          contentContainerStyle={{
+            paddingTop: headerHeight + Spacing.xl,
+            paddingBottom: tabBarHeight + Spacing.xl,
+            paddingHorizontal: Spacing.lg,
+            flex: 1,
+            justifyContent: "center",
+          }}
+        >
+          {renderGuestProfile()}
+        </KeyboardAwareScrollViewCompat>
+      </ThemedView>
+    );
+  }
 
   return (
-    <KeyboardAwareScrollViewCompat
-      style={{ flex: 1, backgroundColor: theme.backgroundRoot }}
-      contentContainerStyle={{
-        paddingTop: headerHeight + Spacing.xl,
-        paddingBottom: tabBarHeight + Spacing.xl,
-        paddingHorizontal: Spacing.lg,
-      }}
-      scrollIndicatorInsets={{ bottom: insets.bottom }}
-    />
+    <ThemedView style={styles.container}>
+      <KeyboardAwareScrollViewCompat
+        contentContainerStyle={{
+          paddingTop: headerHeight + Spacing.xl,
+          paddingBottom: tabBarHeight + Spacing.xl,
+        }}
+        showsVerticalScrollIndicator={false}
+      >
+        {renderProfileHeader()}
+        {renderTabs()}
+        <View style={styles.contentContainer}>{renderTabContent()}</View>
+        {renderSettings()}
+      </KeyboardAwareScrollViewCompat>
+    </ThemedView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  guestContainer: {
+    alignItems: "center",
+    paddingHorizontal: Spacing.lg,
+  },
+  guestIconContainer: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: "rgba(27, 127, 121, 0.1)",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: Spacing.xl,
+  },
+  guestTitle: {
+    textAlign: "center",
+    marginBottom: Spacing.sm,
+  },
+  guestSubtitle: {
+    textAlign: "center",
+    marginBottom: Spacing["2xl"],
+    maxWidth: 280,
+  },
+  signInButton: {
+    width: "100%",
+    maxWidth: 280,
+    marginBottom: Spacing.md,
+  },
+  registerLink: {
+    textAlign: "center",
+  },
+  profileHeader: {
+    alignItems: "center",
+    paddingHorizontal: Spacing.lg,
+    marginBottom: Spacing.xl,
+  },
+  avatarContainer: {
+    marginBottom: Spacing.md,
+  },
+  avatar: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+  },
+  avatarPlaceholder: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  displayName: {
+    marginBottom: Spacing.xs,
+  },
+  regionBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.xs,
+    marginBottom: Spacing.sm,
+  },
+  accountTypeBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.xs,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.xs,
+    borderRadius: BorderRadius.full,
+  },
+  tabsContainer: {
+    flexDirection: "row",
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(0,0,0,0.1)",
+    marginHorizontal: Spacing.lg,
+  },
+  tab: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: Spacing.xs,
+    paddingVertical: Spacing.md,
+  },
+  contentContainer: {
+    minHeight: 200,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.lg,
+  },
+  listContainer: {
+    gap: Spacing.md,
+  },
+  listCard: {
+    padding: Spacing.md,
+  },
+  cardHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+    marginBottom: Spacing.xs,
+  },
+  settingsContainer: {
+    paddingHorizontal: Spacing.lg,
+    gap: Spacing.sm,
+  },
+  settingsItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.md,
+    padding: Spacing.lg,
+    borderRadius: BorderRadius.md,
+  },
+});
