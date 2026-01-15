@@ -1,12 +1,22 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { 
+  UserRole, 
+  Permission, 
+  hasPermission, 
+  hasAnyPermission,
+  canCreateContent,
+  isAuthenticatedRole,
+  RoleDescriptions,
+  Permissions
+} from "@shared/permissions";
 
 export interface User {
   id: string;
   username: string;
   displayName?: string;
   avatarUrl?: string;
-  accountType: "guest" | "individual" | "business";
+  accountType: UserRole;
   selectedRegionId?: number;
 }
 
@@ -15,10 +25,16 @@ interface AuthContextType {
   isLoading: boolean;
   isAuthenticated: boolean;
   login: (username: string, password: string) => Promise<boolean>;
-  register: (username: string, password: string, accountType?: string) => Promise<boolean>;
+  register: (username: string, password: string, accountType?: UserRole) => Promise<boolean>;
   logout: () => Promise<void>;
   updateUser: (updates: Partial<User>) => void;
+  can: (permission: Permission) => boolean;
+  canAny: (permissions: Permission[]) => boolean;
+  canCreate: () => boolean;
+  roleDescription: string;
 }
+
+export { Permissions, type Permission, type UserRole };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -65,14 +81,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const register = async (
     username: string,
     password: string,
-    accountType: string = "individual"
+    accountType: UserRole = "individual"
   ): Promise<boolean> => {
     try {
       const newUser: User = {
         id: "user-" + Date.now(),
         username,
         displayName: username,
-        accountType: accountType as "individual" | "business",
+        accountType,
       };
       setUser(newUser);
       await AsyncStorage.setItem(USER_KEY, JSON.stringify(newUser));
@@ -100,16 +116,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const can = useCallback((permission: Permission): boolean => {
+    if (!user) return hasPermission('guest', permission);
+    return hasPermission(user.accountType, permission);
+  }, [user]);
+
+  const canAny = useCallback((permissions: Permission[]): boolean => {
+    if (!user) return hasAnyPermission('guest', permissions);
+    return hasAnyPermission(user.accountType, permissions);
+  }, [user]);
+
+  const canCreate = useCallback((): boolean => {
+    if (!user) return canCreateContent('guest');
+    return canCreateContent(user.accountType);
+  }, [user]);
+
+  const roleDescription = user 
+    ? RoleDescriptions[user.accountType] 
+    : RoleDescriptions.guest;
+
   return (
     <AuthContext.Provider
       value={{
         user,
         isLoading,
-        isAuthenticated: !!user,
+        isAuthenticated: !!user && isAuthenticatedRole(user.accountType),
         login,
         register,
         logout,
         updateUser,
+        can,
+        canAny,
+        canCreate,
+        roleDescription,
       }}
     >
       {children}
