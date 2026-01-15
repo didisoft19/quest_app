@@ -1,11 +1,13 @@
 import React, { useMemo } from "react";
 import { View, StyleSheet } from "react-native";
 import { Feather } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import { BlurView } from "expo-blur";
 
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
 import { useRegion } from "@/context/RegionContext";
-import { Spacing, BorderRadius, Colors } from "@/constants/theme";
+import { Spacing, BorderRadius, Colors, Gradients, Shadows } from "@/constants/theme";
 
 interface GreetingWeatherProps {
   userName?: string;
@@ -44,9 +46,14 @@ export function GreetingWeather({ userName }: GreetingWeatherProps) {
         </ThemedText>
       </View>
 
-      <View style={[styles.weatherCard, { backgroundColor: Colors.light.forest }]}>
+      <LinearGradient
+        colors={Gradients.forest}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[styles.weatherCard, Shadows.floating]}
+      >
         <View style={styles.weatherIcon}>
-          <Feather name={weatherData.icon} size={24} color="#FFFFFF" />
+          <Feather name={weatherData.icon} size={22} color="#FFFFFF" />
         </View>
         <View style={styles.weatherInfo}>
           <ThemedText type="h3" style={styles.weatherTemp}>
@@ -56,7 +63,7 @@ export function GreetingWeather({ userName }: GreetingWeatherProps) {
             {weatherData.condition}
           </ThemedText>
         </View>
-      </View>
+      </LinearGradient>
     </View>
   );
 }

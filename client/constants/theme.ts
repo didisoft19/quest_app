@@ -133,24 +133,66 @@ export const Typography = {
 export const Shadows = {
   card: {
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 2,
+    shadowRadius: 12,
+    elevation: 3,
   },
   cardHover: {
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
+    shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.12,
-    shadowRadius: 8,
-    elevation: 4,
+    shadowRadius: 16,
+    elevation: 5,
+  },
+  floating: {
+    shadowColor: "#2D5A3D",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.2,
+    shadowRadius: 20,
+    elevation: 8,
   },
   fab: {
+    shadowColor: "#2D5A3D",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 16,
+    elevation: 10,
+  },
+  glass: {
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
     shadowRadius: 8,
-    elevation: 6,
+    elevation: 2,
+  },
+};
+
+export const Gradients = {
+  forest: ["#2D5A3D", "#4A7C6F"] as const,
+  teal: ["#4A7C6F", "#7A9E8E"] as const,
+  sunset: ["#A67C52", "#C4A35A"] as const,
+  sage: ["#7A9E8E", "#B5C4BC"] as const,
+  cream: ["#F5F2ED", "#E8E4DF"] as const,
+  hero: ["#2D5A3D", "#4A7C6F", "#7A9E8E"] as const,
+  cardOverlay: ["transparent", "rgba(0,0,0,0.6)"] as const,
+};
+
+export const Glass = {
+  light: {
+    background: "rgba(255, 255, 255, 0.85)",
+    border: "rgba(255, 255, 255, 0.3)",
+    blur: 20,
+  },
+  medium: {
+    background: "rgba(255, 255, 255, 0.7)",
+    border: "rgba(255, 255, 255, 0.25)",
+    blur: 15,
+  },
+  dark: {
+    background: "rgba(45, 90, 61, 0.9)",
+    border: "rgba(255, 255, 255, 0.15)",
+    blur: 15,
   },
 };
 

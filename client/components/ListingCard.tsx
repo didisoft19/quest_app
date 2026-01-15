@@ -11,7 +11,7 @@ import Animated, {
 
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
-import { Spacing, BorderRadius, Shadows, Colors } from "@/constants/theme";
+import { Spacing, BorderRadius, Shadows, Colors, Gradients } from "@/constants/theme";
 
 interface ListingCardProps {
   id: number;
@@ -166,12 +166,14 @@ export function ListingCard({
 
 const styles = StyleSheet.create({
   container: {
-    borderRadius: BorderRadius.md,
+    borderRadius: BorderRadius.lg,
     overflow: "hidden",
   },
   imageContainer: {
     position: "relative",
     overflow: "hidden",
+    borderTopLeftRadius: BorderRadius.lg,
+    borderTopRightRadius: BorderRadius.lg,
   },
   image: {
     width: "100%",
