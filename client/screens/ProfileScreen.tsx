@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, StyleSheet, Pressable, Image, FlatList } from "react-native";
+import { View, StyleSheet, Pressable, Image, FlatList, Switch, Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
@@ -31,7 +31,7 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const tabBarHeight = useBottomTabBarHeight();
-  const { theme } = useTheme();
+  const { theme, isDark, toggleTheme } = useTheme();
   const { user, isAuthenticated, logout } = useAuth();
   const { selectedRegion } = useRegion();
   const navigation = useNavigation();
@@ -56,6 +56,13 @@ export default function ProfileScreen() {
   const handleLogout = async () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     await logout();
+  };
+
+  const handleToggleDarkMode = () => {
+    if (Platform.OS !== "web") {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+    toggleTheme();
   };
 
   const renderGuestProfile = () => (
@@ -86,6 +93,27 @@ export default function ProfileScreen() {
           Create an account
         </ThemedText>
       </Pressable>
+
+      <View style={styles.guestSettingsContainer}>
+        <View
+          style={[
+            styles.settingsItem,
+            { backgroundColor: theme.backgroundDefault },
+          ]}
+        >
+          <Feather name={isDark ? "moon" : "sun"} size={20} color={isDark ? Colors.light.link : Colors.light.terracotta} />
+          <ThemedText type="body" style={{ flex: 1 }}>
+            Dark Mode
+          </ThemedText>
+          <Switch
+            value={isDark}
+            onValueChange={handleToggleDarkMode}
+            trackColor={{ false: "#E0E0E0", true: Colors.light.forest }}
+            thumbColor={isDark ? Colors.light.link : "#FFFFFF"}
+            ios_backgroundColor="#E0E0E0"
+          />
+        </View>
+      </View>
     </View>
   );
 
@@ -270,6 +298,25 @@ export default function ProfileScreen() {
 
   const renderSettings = () => (
     <View style={styles.settingsContainer}>
+      <View
+        style={[
+          styles.settingsItem,
+          { backgroundColor: theme.backgroundDefault },
+        ]}
+      >
+        <Feather name={isDark ? "moon" : "sun"} size={20} color={isDark ? Colors.light.link : Colors.light.terracotta} />
+        <ThemedText type="body" style={{ flex: 1 }}>
+          Dark Mode
+        </ThemedText>
+        <Switch
+          value={isDark}
+          onValueChange={handleToggleDarkMode}
+          trackColor={{ false: "#E0E0E0", true: Colors.light.forest }}
+          thumbColor={isDark ? Colors.light.link : "#FFFFFF"}
+          ios_backgroundColor="#E0E0E0"
+        />
+      </View>
+
       <Pressable
         onPress={() => (navigation as any).navigate("Settings")}
         style={[
@@ -384,6 +431,11 @@ const styles = StyleSheet.create({
   },
   registerLink: {
     textAlign: "center",
+  },
+  guestSettingsContainer: {
+    width: "100%",
+    maxWidth: 320,
+    marginTop: Spacing["2xl"],
   },
   profileHeader: {
     alignItems: "center",
