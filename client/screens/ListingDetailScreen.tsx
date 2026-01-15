@@ -11,7 +11,6 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useRoute, useNavigation } from "@react-navigation/native";
-import { Image } from "expo-image";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -22,6 +21,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Button } from "@/components/Button";
 import { SkeletonLoader } from "@/components/SkeletonLoader";
+import { ImageGallery } from "@/components/ImageGallery";
 import { useTheme } from "@/hooks/useTheme";
 import { useAuth } from "@/context/AuthContext";
 import { Spacing, BorderRadius, Colors, Shadows } from "@/constants/theme";
@@ -96,6 +96,29 @@ export default function ListingDetailScreen() {
     }
   };
 
+  const getGalleryImages = (): string[] => {
+    const images: string[] = [];
+    
+    if (listing?.imageUrl) {
+      images.push(listing.imageUrl);
+    }
+    
+    if (listing?.galleryUrls) {
+      try {
+        const galleryImages = JSON.parse(listing.galleryUrls);
+        if (Array.isArray(galleryImages)) {
+          images.push(...galleryImages.filter((url: string) => url && url !== listing.imageUrl));
+        }
+      } catch (e) {
+        if (typeof listing.galleryUrls === "string" && listing.galleryUrls.startsWith("http")) {
+          images.push(listing.galleryUrls);
+        }
+      }
+    }
+    
+    return images;
+  };
+
   if (isLoading) {
     return (
       <ThemedView style={styles.container}>
@@ -126,26 +149,15 @@ export default function ListingDetailScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.heroContainer}>
-          {listing.imageUrl ? (
-            <Image
-              source={{ uri: listing.imageUrl }}
-              style={styles.heroImage}
-              contentFit="cover"
-              transition={300}
-            />
-          ) : (
-            <View
-              style={[
-                styles.heroPlaceholder,
-                { backgroundColor: theme.backgroundSecondary },
-              ]}
-            >
-              <Feather name="image" size={48} color={theme.textDisabled} />
-            </View>
-          )}
+          <ImageGallery
+            images={getGalleryImages()}
+            height={320}
+            showCounter={true}
+          />
           <LinearGradient
             colors={["rgba(0,0,0,0.4)", "transparent", "rgba(0,0,0,0.6)"]}
             style={styles.heroGradient}
+            pointerEvents="none"
           />
         </View>
 
