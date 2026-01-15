@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useMemo } from "react";
 import { View, StyleSheet, FlatList, RefreshControl } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
@@ -15,6 +15,7 @@ import { EventCardSkeleton } from "@/components/SkeletonLoader";
 import { useTheme } from "@/hooks/useTheme";
 import { useRegion } from "@/context/RegionContext";
 import { Spacing } from "@/constants/theme";
+import { getApiUrl } from "@/lib/query-client";
 
 const dateFilters = [
   { id: "all", label: "All" },
@@ -34,12 +35,24 @@ export default function EventsScreen() {
   const [dateFilter, setDateFilter] = useState("all");
   const [refreshing, setRefreshing] = useState(false);
 
+  const eventsUrl = useMemo(() => {
+    const params = new URLSearchParams();
+    if (selectedRegion?.id) {
+      params.set("regionId", String(selectedRegion.id));
+    }
+    if (dateFilter && dateFilter !== "all") {
+      params.set("dateFilter", dateFilter);
+    }
+    const queryString = params.toString();
+    return `/api/events${queryString ? `?${queryString}` : ""}`;
+  }, [selectedRegion?.id, dateFilter]);
+
   const {
     data: eventsData,
     isLoading,
     refetch,
   } = useQuery({
-    queryKey: ["/api/events", selectedRegion?.id, dateFilter],
+    queryKey: [eventsUrl],
   });
 
   const onRefresh = useCallback(async () => {

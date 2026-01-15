@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useMemo } from "react";
 import { View, StyleSheet, FlatList, RefreshControl } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
@@ -36,12 +36,19 @@ export default function DiscoverScreen() {
   const [regionSelectorVisible, setRegionSelectorVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
+  const discoverUrl = useMemo(() => {
+    if (selectedRegion?.id) {
+      return `/api/discover?regionId=${selectedRegion.id}`;
+    }
+    return "/api/discover";
+  }, [selectedRegion?.id]);
+
   const {
     data: discoverData,
     isLoading,
     refetch,
   } = useQuery({
-    queryKey: ["/api/discover", selectedRegion?.id],
+    queryKey: [discoverUrl],
   });
 
   const { data: regionsData } = useQuery({

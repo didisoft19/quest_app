@@ -52,7 +52,7 @@ export function RegionSelector({ visible, onClose }: RegionSelectorProps) {
         >
           <View style={styles.handle} />
           <View style={styles.header}>
-            <ThemedText type="h2">Select Region</ThemedText>
+            <ThemedText type="h2">Select State</ThemedText>
             <Pressable
               onPress={onClose}
               style={({ pressed }) => [
@@ -73,7 +73,7 @@ export function RegionSelector({ visible, onClose }: RegionSelectorProps) {
             <Feather name="search" size={20} color={theme.textSecondary} />
             <TextInput
               style={[styles.searchInput, { color: theme.text }]}
-              placeholder="Search regions..."
+              placeholder="Search Nigerian states..."
               placeholderTextColor={theme.textSecondary}
               value={searchQuery}
               onChangeText={setSearchQuery}
