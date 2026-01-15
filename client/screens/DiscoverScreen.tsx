@@ -23,6 +23,7 @@ import {
 } from "@/components/SkeletonLoader";
 import { useTheme } from "@/hooks/useTheme";
 import { useRegion } from "@/context/RegionContext";
+import { useAuth } from "@/context/AuthContext";
 import { Spacing } from "@/constants/theme";
 import { getApiUrl } from "@/lib/query-client";
 
@@ -39,6 +40,7 @@ export default function DiscoverScreen() {
   const tabBarHeight = useBottomTabBarHeight();
   const { theme } = useTheme();
   const { selectedRegion, setRegions } = useRegion();
+  const { user } = useAuth();
   const navigation = useNavigation();
 
   const [regionSelectorVisible, setRegionSelectorVisible] = useState(false);
@@ -91,7 +93,7 @@ export default function DiscoverScreen() {
     if (isLoading) {
       return (
         <View>
-          <GreetingWeather />
+          <GreetingWeather userName={user?.displayName} />
           <FeaturedSliderSkeleton />
           <CategoryGrid />
           <SectionHeader title="Trending" />
@@ -125,7 +127,7 @@ export default function DiscoverScreen() {
     if (isEmpty) {
       return (
         <View style={styles.emptyContainer}>
-          <GreetingWeather />
+          <GreetingWeather userName={user?.displayName} />
           <CategoryGrid onCategoryPress={handleCategoryPress} />
           <EmptyState
             image={require("../../assets/images/empty-tourism.png")}
@@ -138,7 +140,7 @@ export default function DiscoverScreen() {
 
     return (
       <View>
-        <GreetingWeather />
+        <GreetingWeather userName={user?.displayName} />
 
         {featured.length > 0 ? (
           <FeaturedSlider
