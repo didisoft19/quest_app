@@ -1,6 +1,8 @@
 import express from "express";
+import compression from "compression";
 import type { Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
+import { apiRateLimiter, getClientIdentifier } from "./rate-limiter";
 import * as fs from "fs";
 import * as path from "path";
 
@@ -52,16 +54,49 @@ function setupCors(app: express.Application) {
   });
 }
 
+function setupCompression(app: express.Application) {
+  app.use(compression({
+    level: 6,
+    threshold: 1024,
+    filter: (req, res) => {
+      if (req.headers['x-no-compression']) {
+        return false;
+      }
+      return compression.filter(req, res);
+    },
+  }));
+}
+
+function setupRateLimiting(app: express.Application) {
+  app.use('/api', (req, res, next) => {
+    const clientId = getClientIdentifier(req);
+    const result = apiRateLimiter.isAllowed(clientId);
+    
+    res.setHeader('X-RateLimit-Remaining', result.remaining.toString());
+    res.setHeader('X-RateLimit-Reset', result.resetAt.toString());
+    
+    if (!result.allowed) {
+      return res.status(429).json({ 
+        error: 'Too many requests',
+        retryAfter: Math.ceil((result.resetAt - Date.now()) / 1000)
+      });
+    }
+    
+    next();
+  });
+}
+
 function setupBodyParsing(app: express.Application) {
   app.use(
     express.json({
+      limit: '10mb',
       verify: (req, _res, buf) => {
         req.rawBody = buf;
       },
     }),
   );
 
-  app.use(express.urlencoded({ extended: false }));
+  app.use(express.urlencoded({ extended: false, limit: '10mb' }));
 }
 
 function setupRequestLogging(app: express.Application) {
@@ -222,8 +257,10 @@ function setupErrorHandler(app: express.Application) {
 }
 
 (async () => {
+  setupCompression(app);
   setupCors(app);
   setupBodyParsing(app);
+  setupRateLimiting(app);
   setupRequestLogging(app);
 
   configureExpoAndLanding(app);

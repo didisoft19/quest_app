@@ -2,6 +2,8 @@ import type { Express } from "express";
 import { createServer, type Server } from "node:http";
 import { GoogleGenAI } from "@google/genai";
 import { storage } from "./storage";
+import { cache, getCacheKey, CACHE_TTL } from "./cache";
+import { aiRateLimiter, weatherRateLimiter, getClientIdentifier } from "./rate-limiter";
 
 const ai = new GoogleGenAI({
   apiKey: process.env.AI_INTEGRATIONS_GEMINI_API_KEY,
@@ -14,7 +16,14 @@ const ai = new GoogleGenAI({
 export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/regions", async (req, res) => {
     try {
+      const cacheKey = getCacheKey('regions');
+      const cached = cache.get(cacheKey);
+      if (cached) {
+        return res.json(cached);
+      }
+
       const regions = await storage.getRegions();
+      cache.set(cacheKey, regions, CACHE_TTL.REGIONS);
       res.json(regions);
     } catch (error) {
       console.error("Error fetching regions:", error);
@@ -25,6 +34,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/regions", async (req, res) => {
     try {
       const region = await storage.createRegion(req.body);
+      cache.invalidatePattern('regions');
       res.status(201).json(region);
     } catch (error) {
       console.error("Error creating region:", error);
@@ -35,6 +45,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/discover", async (req, res) => {
     try {
       const regionId = req.query.regionId ? parseInt(req.query.regionId as string) : undefined;
+      const cacheKey = getCacheKey('discover', regionId);
+      const cached = cache.get(cacheKey);
+      if (cached) {
+        return res.json(cached);
+      }
       
       const [featured, trending, upcomingEvents, recentBusinesses] = await Promise.all([
         storage.getFeaturedListings(regionId),
@@ -43,12 +58,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         storage.getRecentBusinesses(regionId),
       ]);
 
-      res.json({
+      const data = {
         featured,
         trending,
         upcomingEvents,
         recentBusinesses,
-      });
+      };
+      
+      cache.set(cacheKey, data, CACHE_TTL.DISCOVER);
+      res.json(data);
     } catch (error) {
       console.error("Error fetching discover data:", error);
       res.status(500).json({ error: "Failed to fetch discover data" });
@@ -59,8 +77,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const regionId = req.query.regionId ? parseInt(req.query.regionId as string) : undefined;
       const category = req.query.category as string | undefined;
+      const page = req.query.page ? parseInt(req.query.page as string) : 1;
+      const limit = Math.min(req.query.limit ? parseInt(req.query.limit as string) : 20, 100);
+      
+      const cacheKey = getCacheKey('listings', regionId, category, page, limit);
+      const cached = cache.get(cacheKey);
+      if (cached) {
+        return res.json(cached);
+      }
+      
       const listings = await storage.getListings(regionId, category);
-      res.json(listings);
+      const startIndex = (page - 1) * limit;
+      const paginatedListings = listings.slice(startIndex, startIndex + limit);
+      
+      const data = {
+        listings: paginatedListings,
+        pagination: {
+          page,
+          limit,
+          total: listings.length,
+          totalPages: Math.ceil(listings.length / limit),
+          hasMore: startIndex + limit < listings.length,
+        }
+      };
+      
+      cache.set(cacheKey, data, CACHE_TTL.LISTINGS);
+      res.json(data);
     } catch (error) {
       console.error("Error fetching listings:", error);
       res.status(500).json({ error: "Failed to fetch listings" });
@@ -89,6 +131,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/listings", async (req, res) => {
     try {
       const listing = await storage.createListing(req.body);
+      cache.invalidatePattern('listings');
+      cache.invalidatePattern('discover');
       res.status(201).json(listing);
     } catch (error) {
       console.error("Error creating listing:", error);
@@ -259,6 +303,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/ai/generate-itinerary", async (req, res) => {
     try {
+      const clientId = getClientIdentifier(req);
+      const rateLimit = aiRateLimiter.isAllowed(clientId);
+      
+      if (!rateLimit.allowed) {
+        return res.status(429).json({ 
+          error: 'AI rate limit exceeded. Please wait before making another request.',
+          retryAfter: Math.ceil((rateLimit.resetAt - Date.now()) / 1000)
+        });
+      }
+
       const { regionName, interests, duration } = req.body;
 
       const interestsList = interests.join(", ");
@@ -323,7 +377,20 @@ Keep the response concise but informative. Format it in a readable way with clea
 
   app.get("/api/weather", async (req, res) => {
     try {
+      const clientId = getClientIdentifier(req);
+      const rateLimit = weatherRateLimiter.isAllowed(clientId);
+      
+      if (!rateLimit.allowed) {
+        return res.status(429).json({ error: 'Weather rate limit exceeded' });
+      }
+
       const regionName = req.query.region as string;
+      
+      const cacheKey = getCacheKey('weather', regionName || 'Lagos');
+      const cached = cache.get(cacheKey);
+      if (cached) {
+        return res.json(cached);
+      }
       
       // Default to Lagos if no region specified
       const coords = stateCoordinates[regionName] || stateCoordinates["Lagos"];
@@ -369,15 +436,32 @@ Keep the response concise but informative. Format it in a readable way with clea
         icon = "cloud";
       }
 
-      res.json({
+      const weatherData = {
         temperature: Math.round(data.current.temperature_2m),
         condition,
         icon,
         region: regionName || "Lagos",
-      });
+      };
+      
+      cache.set(cacheKey, weatherData, CACHE_TTL.WEATHER);
+      res.json(weatherData);
     } catch (error) {
       console.error("Error fetching weather:", error);
       res.status(500).json({ error: "Failed to fetch weather data" });
+    }
+  });
+
+  app.get("/api/health", async (req, res) => {
+    try {
+      const cacheStats = cache.getStats();
+      res.json({
+        status: "healthy",
+        timestamp: new Date().toISOString(),
+        cache: cacheStats,
+        uptime: process.uptime(),
+      });
+    } catch (error) {
+      res.status(500).json({ status: "unhealthy", error: String(error) });
     }
   });
 
