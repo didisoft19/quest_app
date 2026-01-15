@@ -313,12 +313,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      const { regionName, interests, duration } = req.body;
+      const { regionName, regionId, interests, duration } = req.body;
+
+      // Fetch platform listings for the selected region
+      let platformListings: any[] = [];
+      let platformEvents: any[] = [];
+      
+      if (regionId) {
+        const [listings, events] = await Promise.all([
+          storage.getListings(regionId),
+          storage.getUpcomingEvents(regionId, 10),
+        ]);
+        platformListings = listings;
+        platformEvents = events;
+      }
+
+      // Build context from platform data
+      let platformContext = "";
+      
+      if (platformListings.length > 0) {
+        const listingsByCategory = platformListings.reduce((acc: Record<string, any[]>, listing) => {
+          if (!acc[listing.category]) acc[listing.category] = [];
+          acc[listing.category].push(listing);
+          return acc;
+        }, {});
+
+        platformContext += "\n\nPRIORITY RECOMMENDATIONS FROM QUEST PLATFORM:\n";
+        platformContext += "These are verified listings on our platform. You MUST prioritize these over general recommendations:\n\n";
+        
+        for (const [category, items] of Object.entries(listingsByCategory)) {
+          platformContext += `${category.toUpperCase()}:\n`;
+          items.slice(0, 5).forEach((item: any) => {
+            platformContext += `- ${item.title}${item.address ? ` (${item.address})` : ''}${item.description ? `: ${item.description.slice(0, 100)}` : ''}\n`;
+          });
+          platformContext += "\n";
+        }
+      }
+
+      if (platformEvents.length > 0) {
+        platformContext += "UPCOMING EVENTS:\n";
+        platformEvents.slice(0, 5).forEach((event: any) => {
+          const eventDate = new Date(event.startDate).toLocaleDateString('en-NG', { weekday: 'long', month: 'long', day: 'numeric' });
+          platformContext += `- ${event.title} on ${eventDate}${event.address ? ` at ${event.address}` : ''}\n`;
+        });
+        platformContext += "\n";
+      }
 
       const interestsList = interests.join(", ");
       const prompt = `You are a friendly local guide helping someone plan their trip to ${regionName || "Nigeria"}. Write in a warm, conversational tone like you're chatting with a friend.
 
 Create a ${duration}-day itinerary for someone interested in: ${interestsList}
+${platformContext}
+IMPORTANT: You MUST prioritize and include the Quest platform listings and events shown above in your recommendations. Only suggest places outside our platform if there are gaps in the itinerary that our listings cannot fill.
+
+When mentioning a Quest platform listing, naturally weave it into the itinerary. For example: "Head to [Platform Listing Name] - it's one of our top-rated spots for [activity]."
 
 Important formatting rules:
 - Do NOT use asterisks, bullet points, or markdown formatting
