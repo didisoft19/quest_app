@@ -9,6 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ThemedText } from "@/components/ThemedText";
 import { FeaturedSlider } from "@/components/FeaturedSlider";
 import { CategoryGrid } from "@/components/CategoryGrid";
+import { GreetingWeather } from "@/components/GreetingWeather";
 import { SectionHeader } from "@/components/SectionHeader";
 import { ListingCard } from "@/components/ListingCard";
 import { EventCard } from "@/components/EventCard";
@@ -90,6 +91,7 @@ export default function DiscoverScreen() {
     if (isLoading) {
       return (
         <View>
+          <GreetingWeather />
           <FeaturedSliderSkeleton />
           <CategoryGrid />
           <SectionHeader title="Trending" />
@@ -123,6 +125,7 @@ export default function DiscoverScreen() {
     if (isEmpty) {
       return (
         <View style={styles.emptyContainer}>
+          <GreetingWeather />
           <CategoryGrid onCategoryPress={handleCategoryPress} />
           <EmptyState
             image={require("../../assets/images/empty-tourism.png")}
@@ -135,6 +138,8 @@ export default function DiscoverScreen() {
 
     return (
       <View>
+        <GreetingWeather />
+
         {featured.length > 0 ? (
           <FeaturedSlider
             items={featured.map((item: any) => ({
