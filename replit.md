@@ -23,11 +23,38 @@ Preferred communication style: Simple, everyday language.
 - **Path Aliases**: `@/` maps to `client/`, `@shared/` maps to `shared/`
 
 ### Backend Architecture
-- **Framework**: Express.js server
-- **Database**: PostgreSQL with Drizzle ORM
+- **Framework**: Express.js server with compression middleware
+- **Database**: PostgreSQL with Drizzle ORM and optimized indexes
 - **Schema Location**: `shared/schema.ts` contains all database models
 - **AI Integration**: Google Gemini via Replit AI Integrations for itinerary generation and chat features
-- **API Pattern**: RESTful endpoints under `/api/` prefix
+- **API Pattern**: RESTful endpoints under `/api/` prefix with pagination support
+
+### Scalability Architecture (Designed for 1M+ Users)
+
+#### Performance Optimizations
+- **Response Compression**: Gzip compression (level 6) for all responses >1KB
+- **In-Memory Caching**: LRU cache for frequently accessed data (`server/cache.ts`)
+  - Regions: 1 hour TTL
+  - Discover feed: 3 minutes TTL
+  - Listings: 5 minutes TTL
+  - Weather: 10 minutes TTL
+- **Database Indexes**: Optimized indexes on all frequently queried columns (`migrations/0001_add_indexes.sql`)
+- **Pagination**: All list endpoints support `page` and `limit` query parameters (max 100 items)
+
+#### Rate Limiting (`server/rate-limiter.ts`)
+- **General API**: 100 requests/minute per IP
+- **AI Endpoints**: 10 requests/minute per IP (protects expensive AI calls)
+- **Weather API**: 30 requests/minute per IP
+
+#### Monitoring
+- **Health Endpoint**: `GET /api/health` returns server status, cache stats, and uptime
+- **Cache Invalidation**: Automatic invalidation when content is created/updated
+
+#### Future Scaling Recommendations
+- Add Redis for distributed caching when scaling horizontally
+- Implement database read replicas for read-heavy workloads
+- Add CDN for static assets and image optimization
+- Consider message queues for background processing (notifications, AI jobs)
 
 ### Data Models
 - **Users**: Authentication with guest/individual/business account types
