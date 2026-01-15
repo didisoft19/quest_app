@@ -16,6 +16,7 @@ import { EventCard } from "@/components/EventCard";
 import { EmptyState } from "@/components/EmptyState";
 import { GlobalHeader } from "@/components/GlobalHeader";
 import { RegionSelector } from "@/components/RegionSelector";
+import { FloatingActionButton } from "@/components/FloatingActionButton";
 import {
   FeaturedSliderSkeleton,
   ListingCardSkeleton,
@@ -276,6 +277,12 @@ export default function DiscoverScreen() {
       <RegionSelector
         visible={regionSelectorVisible}
         onClose={() => setRegionSelectorVisible(false)}
+      />
+
+      <FloatingActionButton
+        icon="compass"
+        onPress={() => (navigation as any).navigate("AITab")}
+        bottom={tabBarHeight + 20}
       />
     </View>
   );

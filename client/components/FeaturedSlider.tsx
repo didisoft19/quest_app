@@ -17,7 +17,7 @@ import Animated, {
 
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
-import { Spacing, BorderRadius, Colors } from "@/constants/theme";
+import { Spacing, BorderRadius, Colors, Shadows, Gradients } from "@/constants/theme";
 
 interface FeaturedItem {
   id: number;
@@ -205,9 +205,10 @@ const styles = StyleSheet.create({
   slideContainer: {
     width: SLIDER_WIDTH,
     height: SLIDER_HEIGHT,
-    borderRadius: BorderRadius.lg,
+    borderRadius: BorderRadius.xl,
     overflow: "hidden",
     marginRight: Spacing.md,
+    ...Shadows.floating,
   },
   slideImage: {
     width: "100%",

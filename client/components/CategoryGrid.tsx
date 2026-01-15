@@ -1,6 +1,8 @@
 import React from "react";
-import { View, StyleSheet, Pressable } from "react-native";
+import { View, StyleSheet, Pressable, Platform } from "react-native";
 import { Feather } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import * as Haptics from "expo-haptics";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -9,7 +11,7 @@ import Animated, {
 
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
-import { Spacing, BorderRadius, Shadows, Colors } from "@/constants/theme";
+import { Spacing, BorderRadius, Shadows, Colors, Gradients } from "@/constants/theme";
 
 interface Category {
   id: string;
@@ -52,27 +54,46 @@ function CategoryItem({
     scale.value = withSpring(1, { damping: 15, stiffness: 150 });
   };
 
+  const handlePress = () => {
+    if (Platform.OS !== "web") {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+    onPress?.();
+  };
+
+  const getGradient = () => {
+    switch (category.id) {
+      case "tourism":
+        return Gradients.forest;
+      case "business":
+        return Gradients.sunset;
+      case "event":
+        return Gradients.sage;
+      default:
+        return Gradients.forest;
+    }
+  };
+
   return (
     <AnimatedPressable
-      onPress={onPress}
+      onPress={handlePress}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
-      style={[
-        styles.categoryItem,
-        { 
-          backgroundColor: theme.backgroundDefault,
-          borderWidth: 1,
-          borderColor: theme.border,
-        },
-        animatedStyle,
-      ]}
+      style={[styles.categoryItem, Shadows.card, animatedStyle]}
     >
-      <View style={[styles.iconContainer, { backgroundColor: category.color }]}>
-        <Feather name={category.icon} size={20} color="#FFFFFF" />
-      </View>
-      <ThemedText type="small" style={[styles.categoryName, { color: theme.text }]}>
-        {category.name}
-      </ThemedText>
+      <LinearGradient
+        colors={getGradient()}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.gradientContainer}
+      >
+        <View style={styles.iconContainer}>
+          <Feather name={category.icon} size={18} color="#FFFFFF" />
+        </View>
+        <ThemedText type="small" style={styles.categoryName}>
+          {category.name}
+        </ThemedText>
+      </LinearGradient>
     </AnimatedPressable>
   );
 }
@@ -101,23 +122,28 @@ const styles = StyleSheet.create({
   },
   categoryItem: {
     flex: 1,
+    borderRadius: BorderRadius.lg,
+    overflow: "hidden",
+  },
+  gradientContainer: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: Spacing.md,
     paddingHorizontal: Spacing.sm,
-    borderRadius: BorderRadius.lg,
     gap: Spacing.xs,
   },
   iconContainer: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.2)",
   },
   categoryName: {
     fontWeight: "600",
     fontSize: 12,
+    color: "#FFFFFF",
   },
 });
