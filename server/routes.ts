@@ -316,26 +316,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { regionName, interests, duration } = req.body;
 
       const interestsList = interests.join(", ");
-      const prompt = `You are a helpful travel planning assistant for Quest, a tourism discovery app. 
+      const prompt = `You are a friendly local guide helping someone plan their trip to ${regionName || "Nigeria"}. Write in a warm, conversational tone like you're chatting with a friend.
 
-Create a ${duration}-day travel itinerary for exploring ${regionName || "the local area"}. 
+Create a ${duration}-day itinerary for someone interested in: ${interestsList}
 
-The traveler is interested in: ${interestsList}
+Important formatting rules:
+- Do NOT use asterisks, bullet points, or markdown formatting
+- Use simple paragraph breaks and numbered days
+- Write naturally, like you're telling a friend about the best spots
+- Be specific with place names and practical details
+- Include insider tips that only locals would know
 
-Please provide a detailed day-by-day itinerary with:
-- Morning, afternoon, and evening activities
-- Suggested places to visit (tourism attractions)
-- Restaurant and dining recommendations
-- Local tips and cultural insights
+Structure each day like this:
+Day 1
+Start your morning at [place] where you can [activity]. The best time to visit is [time]. For lunch, head to [restaurant] - their [dish] is amazing. In the afternoon, explore [attraction]. End your evening at [spot] for dinner.
 
-Keep the response concise but informative. Format it in a readable way with clear day separators.`;
+Keep it personal and enthusiastic but practical. Focus on real experiences, not generic tourism advice.`;
 
       const response = await ai.models.generateContent({
         model: "gemini-2.5-flash",
         contents: [{ role: "user", parts: [{ text: prompt }] }],
       });
 
-      const content = response.text || "Unable to generate itinerary. Please try again.";
+      let content = response.text || "Unable to generate itinerary. Please try again.";
+      
+      // Clean up any remaining asterisks or markdown formatting
+      content = content
+        .replace(/\*\*/g, '')
+        .replace(/\*/g, '')
+        .replace(/^#+\s*/gm, '')
+        .replace(/^[-•]\s*/gm, '')
+        .trim();
 
       res.json({ content });
     } catch (error) {

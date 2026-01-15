@@ -98,15 +98,24 @@ export function registerChatRoutes(app: Express): void {
       let fullResponse = "";
 
       for await (const chunk of stream) {
-        const content = chunk.text || "";
-        if (content) {
-          fullResponse += content;
-          res.write(`data: ${JSON.stringify({ content })}\n\n`);
+        let chunkContent = chunk.text || "";
+        if (chunkContent) {
+          // Clean up asterisks and markdown formatting in real-time
+          chunkContent = chunkContent
+            .replace(/\*\*/g, '')
+            .replace(/\*/g, '');
+          fullResponse += chunkContent;
+          res.write(`data: ${JSON.stringify({ content: chunkContent })}\n\n`);
         }
       }
 
+      // Clean up full response before saving
+      const cleanedResponse = fullResponse
+        .replace(/^#+\s*/gm, '')
+        .replace(/^[-•]\s*/gm, '');
+      
       // Save assistant message
-      await chatStorage.createMessage(conversationId, "assistant", fullResponse);
+      await chatStorage.createMessage(conversationId, "assistant", cleanedResponse);
 
       res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
       res.end();
