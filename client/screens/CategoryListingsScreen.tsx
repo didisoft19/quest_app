@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { useRoute, useNavigation, RouteProp } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useHeaderHeight } from "@react-navigation/elements";
 import { useQuery } from "@tanstack/react-query";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -41,6 +42,7 @@ export default function CategoryListingsScreen() {
   const route = useRoute<CategoryListingsRouteProp>();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
+  const headerHeight = useHeaderHeight();
   const { theme } = useTheme();
   const { selectedRegion } = useRegion();
 
@@ -191,9 +193,22 @@ export default function CategoryListingsScreen() {
     </View>
   );
 
+  const getEmptyImage = () => {
+    switch (category) {
+      case "tourism":
+        return require("../../assets/images/empty-tourism.png");
+      case "business":
+        return require("../../assets/images/empty-businesses.png");
+      case "event":
+        return require("../../assets/images/empty-events.png");
+      default:
+        return require("../../assets/images/empty-tourism.png");
+    }
+  };
+
   const renderEmpty = () => (
     <EmptyState
-      image={require("../../assets/images/empty-tourism.png")}
+      image={getEmptyImage()}
       title={`No ${getCategoryTitle().toLowerCase()} found`}
       description={
         selectedRegion
@@ -211,7 +226,10 @@ export default function CategoryListingsScreen() {
         numColumns={2}
         contentContainerStyle={[
           styles.listContent,
-          { paddingBottom: insets.bottom + Spacing.xl },
+          { 
+            paddingTop: headerHeight + Spacing.md,
+            paddingBottom: insets.bottom + Spacing.xl,
+          },
         ]}
         ListHeaderComponent={renderHeader}
         ListEmptyComponent={!isLoading ? renderEmpty : null}
