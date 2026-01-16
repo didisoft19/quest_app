@@ -18,7 +18,6 @@ import * as Haptics from "expo-haptics";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "@/navigation/RootStackNavigator";
 import { hasVirtualTour, extractDreemVRCode } from "@/lib/dreemvr";
-import { LocationMap } from "@/components/LocationMap";
 
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
@@ -252,20 +251,6 @@ export default function ListingDetailScreen() {
             </View>
           ) : null}
 
-          {listing.latitude && listing.longitude ? (
-            <View style={styles.section}>
-              <ThemedText type="h3" style={styles.sectionTitle}>
-                Location
-              </ThemedText>
-              <LocationMap
-                latitude={listing.latitude}
-                longitude={listing.longitude}
-                title={listing.title}
-                address={listing.address}
-                onGetDirections={handleDirections}
-              />
-            </View>
-          ) : null}
 
           {category === "business" && (
             <View style={styles.statsRow}>
