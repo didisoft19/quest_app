@@ -129,34 +129,48 @@ export default function AdminRegionsScreen() {
   };
 
   const handleDelete = (region: Region) => {
-    Alert.alert(
-      "Delete Region",
-      `Are you sure you want to delete "${region.name}"? This cannot be undone and will fail if the region has any listings or events.`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: () => deleteMutation.mutate(region.id),
-        },
-      ]
-    );
+    if (Platform.OS === "web") {
+      const confirmed = window.confirm(`Are you sure you want to delete "${region.name}"? This cannot be undone and will fail if the region has any listings or events.`);
+      if (confirmed) {
+        deleteMutation.mutate(region.id);
+      }
+    } else {
+      Alert.alert(
+        "Delete Region",
+        `Are you sure you want to delete "${region.name}"? This cannot be undone and will fail if the region has any listings or events.`,
+        [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: "Delete",
+            style: "destructive",
+            onPress: () => deleteMutation.mutate(region.id),
+          },
+        ]
+      );
+    }
   };
 
   const handleToggle = (region: Region) => {
     const action = region.isDisabled ? "enable" : "disable";
-    Alert.alert(
-      `${region.isDisabled ? "Enable" : "Disable"} Region`,
-      `Are you sure you want to ${action} "${region.name}"? ${region.isDisabled ? "It will be visible to users again." : "It will be hidden from users."}`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: region.isDisabled ? "Enable" : "Disable",
-          style: region.isDisabled ? "default" : "destructive",
-          onPress: () => toggleMutation.mutate(region.id),
-        },
-      ]
-    );
+    if (Platform.OS === "web") {
+      const confirmed = window.confirm(`Are you sure you want to ${action} "${region.name}"? ${region.isDisabled ? "It will be visible to users again." : "It will be hidden from users."}`);
+      if (confirmed) {
+        toggleMutation.mutate(region.id);
+      }
+    } else {
+      Alert.alert(
+        `${region.isDisabled ? "Enable" : "Disable"} Region`,
+        `Are you sure you want to ${action} "${region.name}"? ${region.isDisabled ? "It will be visible to users again." : "It will be hidden from users."}`,
+        [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: region.isDisabled ? "Enable" : "Disable",
+            style: region.isDisabled ? "default" : "destructive",
+            onPress: () => toggleMutation.mutate(region.id),
+          },
+        ]
+      );
+    }
   };
 
   const renderRegionItem = ({ item }: { item: Region }) => (
