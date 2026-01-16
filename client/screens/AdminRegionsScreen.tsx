@@ -84,6 +84,14 @@ export default function AdminRegionsScreen() {
     },
   });
 
+  const showAlert = (title: string, message: string) => {
+    if (Platform.OS === "web") {
+      window.alert(`${title}: ${message}`);
+    } else {
+      Alert.alert(title, message);
+    }
+  };
+
   const toggleMutation = useMutation({
     mutationFn: async (id: number) => {
       const response = await apiRequest("PATCH", `/api/admin/regions/${id}/toggle`, {});
@@ -95,7 +103,7 @@ export default function AdminRegionsScreen() {
       queryClient.invalidateQueries({ queryKey: ["/api/regions"] });
     },
     onError: (error: Error) => {
-      Alert.alert("Error", error.message || "Failed to toggle region status");
+      showAlert("Error", error.message || "Failed to toggle region status");
     },
   });
 
@@ -108,10 +116,10 @@ export default function AdminRegionsScreen() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       queryClient.invalidateQueries({ queryKey: ["/api/admin/regions"] });
       queryClient.invalidateQueries({ queryKey: ["/api/regions"] });
-      Alert.alert("Success", "Region deleted successfully");
+      showAlert("Success", "Region deleted successfully");
     },
     onError: (error: Error) => {
-      Alert.alert("Error", error.message || "Failed to delete region. It may have listings or events associated.");
+      showAlert("Error", error.message || "Failed to delete region. It may have listings or events associated.");
     },
   });
 
