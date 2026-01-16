@@ -7,6 +7,7 @@ import {
   follows,
   itineraries,
   businessTags,
+  eventTags,
   type User,
   type InsertUser,
   type Region,
@@ -65,6 +66,8 @@ export interface IStorage {
   
   getBusinessTags(): Promise<BusinessTag[]>;
   getListingsWithTags(regionId?: number, category?: string, tag?: string): Promise<Listing[]>;
+  getEventTags(): Promise<any[]>;
+  getEventsWithTags(regionId?: number, tag?: string): Promise<any[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -422,6 +425,42 @@ export class DatabaseStorage implements IStorage {
     }
     
     return db.select().from(listings).orderBy(desc(listings.createdAt));
+  }
+
+  async getEventTags(): Promise<any[]> {
+    return db.select().from(eventTags).orderBy(eventTags.group, eventTags.name);
+  }
+
+  async getEventsWithTags(regionId?: number, tag?: string): Promise<any[]> {
+    const now = new Date();
+    const conditions = [gte(events.startDate, now)];
+    
+    if (regionId) {
+      conditions.push(eq(events.regionId, regionId));
+    }
+    
+    if (tag) {
+      conditions.push(sql`${events.tags} ILIKE ${'%' + tag + '%'}`);
+    }
+    
+    return db
+      .select({
+        id: events.id,
+        title: events.title,
+        description: events.description,
+        tags: events.tags,
+        imageUrl: events.imageUrl,
+        address: events.address,
+        startDate: events.startDate,
+        endDate: events.endDate,
+        isFeatured: events.isFeatured,
+        regionId: events.regionId,
+        regionName: regions.name,
+      })
+      .from(events)
+      .leftJoin(regions, eq(events.regionId, regions.id))
+      .where(and(...conditions))
+      .orderBy(events.startDate);
   }
 }
 

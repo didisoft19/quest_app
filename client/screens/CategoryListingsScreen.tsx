@@ -55,10 +55,17 @@ export default function CategoryListingsScreen() {
   const [activeSearch, setActiveSearch] = useState("");
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
 
-  const { data: tagsData } = useQuery<Record<string, { id: number; name: string; group: string }[]>>({
+  const { data: businessTagsData } = useQuery<Record<string, { id: number; name: string; group: string }[]>>({
     queryKey: ["/api/business-tags"],
     enabled: category === "business",
   });
+
+  const { data: eventTagsData } = useQuery<Record<string, { id: number; name: string; group: string }[]>>({
+    queryKey: ["/api/event-tags"],
+    enabled: category === "event",
+  });
+
+  const tagsData = category === "business" ? businessTagsData : category === "event" ? eventTagsData : undefined;
 
   const handleSearch = () => {
     setActiveSearch(searchQuery.trim());
@@ -96,6 +103,20 @@ export default function CategoryListingsScreen() {
   };
 
   const apiUrl = useMemo(() => {
+    if (category === "event") {
+      let url = `/api/events`;
+      const params: string[] = [];
+      if (selectedRegion?.id) {
+        params.push(`regionId=${selectedRegion.id}`);
+      }
+      if (selectedTag) {
+        params.push(`tag=${encodeURIComponent(selectedTag)}`);
+      }
+      if (params.length > 0) {
+        url += `?${params.join('&')}`;
+      }
+      return url;
+    }
     let url = `/api/listings?category=${category}`;
     if (selectedRegion?.id) {
       url += `&regionId=${selectedRegion.id}`;
@@ -106,12 +127,12 @@ export default function CategoryListingsScreen() {
     return url;
   }, [category, selectedRegion?.id, selectedTag]);
 
-  const { data, isLoading, refetch } = useQuery<{ listings: any[]; pagination: any }>({
+  const { data, isLoading, refetch } = useQuery<any>({
     queryKey: [apiUrl],
   });
 
   const filteredAndSortedListings = useMemo(() => {
-    const listings = data?.listings || [];
+    const listings = category === "event" ? (data || []) : (data?.listings || []);
     
     // Filter by active search query (only when user submits search)
     const filtered = activeSearch
@@ -251,7 +272,7 @@ export default function CategoryListingsScreen() {
         </ThemedText>
       </LinearGradient>
 
-      {category === "business" && allTags.length > 0 ? (
+      {(category === "business" || category === "event") && allTags.length > 0 ? (
         <View style={styles.tagSection}>
           <ThemedText type="caption" style={[styles.tagLabel, { color: theme.textSecondary }]}>
             Filter by type:

@@ -99,6 +99,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/event-tags", async (req, res) => {
+    try {
+      const cacheKey = getCacheKey('event-tags');
+      const cached = cache.get(cacheKey);
+      if (cached) {
+        return res.json(cached);
+      }
+      
+      const tags = await storage.getEventTags();
+      
+      const grouped = tags.reduce((acc: Record<string, any[]>, tag: any) => {
+        if (!acc[tag.group]) {
+          acc[tag.group] = [];
+        }
+        acc[tag.group].push(tag);
+        return acc;
+      }, {});
+      
+      cache.set(cacheKey, grouped, CACHE_TTL.REGIONS);
+      res.json(grouped);
+    } catch (error) {
+      console.error("Error fetching event tags:", error);
+      res.status(500).json({ error: "Failed to fetch event tags" });
+    }
+  });
+
   app.get("/api/listings", async (req, res) => {
     try {
       const regionId = req.query.regionId ? parseInt(req.query.regionId as string) : undefined;
@@ -235,8 +261,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const regionId = req.query.regionId ? parseInt(req.query.regionId as string) : undefined;
       const dateFilter = req.query.dateFilter as string | undefined;
-      const events = await storage.getEvents(regionId, dateFilter);
-      res.json(events);
+      const tag = req.query.tag as string | undefined;
+      
+      let eventsList;
+      if (tag) {
+        eventsList = await storage.getEventsWithTags(regionId, tag);
+      } else {
+        eventsList = await storage.getEvents(regionId, dateFilter);
+      }
+      res.json(eventsList);
     } catch (error) {
       console.error("Error fetching events:", error);
       res.status(500).json({ error: "Failed to fetch events" });

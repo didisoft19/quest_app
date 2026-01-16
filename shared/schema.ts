@@ -58,6 +58,7 @@ export const events = pgTable("events", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
   description: text("description"),
+  tags: text("tags"),
   regionId: integer("region_id").notNull().references(() => regions.id),
   listingId: integer("listing_id").references(() => listings.id),
   organizerId: varchar("organizer_id").references(() => users.id),
@@ -69,6 +70,13 @@ export const events = pgTable("events", {
   startDate: timestamp("start_date").notNull(),
   endDate: timestamp("end_date"),
   isFeatured: boolean("is_featured").default(false),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+
+export const eventTags = pgTable("event_tags", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  group: text("group").notNull(),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 
