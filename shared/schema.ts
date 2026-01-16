@@ -194,6 +194,7 @@ export const insertUserSchema = createInsertSchema(users).pick({
   password: true,
   displayName: true,
   accountType: true,
+  registeredRegionId: true,
 });
 
 export const insertRegionSchema = createInsertSchema(regions).pick({

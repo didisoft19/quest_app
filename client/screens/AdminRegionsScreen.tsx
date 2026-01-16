@@ -54,10 +54,10 @@ export default function AdminRegionsScreen() {
       queryClient.invalidateQueries({ queryKey: ["/api/regions"] });
       setShowAddModal(false);
       resetForm();
-      Alert.alert("Success", "Region added successfully");
+      showAlert("Success", "Region added successfully");
     },
     onError: (error: Error) => {
-      Alert.alert("Error", error.message || "Failed to add region");
+      showAlert("Error", error.message || "Failed to add region");
     },
   });
 
@@ -77,10 +77,10 @@ export default function AdminRegionsScreen() {
       queryClient.invalidateQueries({ queryKey: ["/api/regions"] });
       setEditingRegion(null);
       resetForm();
-      Alert.alert("Success", "Region updated successfully");
+      showAlert("Success", "Region updated successfully");
     },
     onError: (error: Error) => {
-      Alert.alert("Error", error.message || "Failed to update region");
+      showAlert("Error", error.message || "Failed to update region");
     },
   });
 
@@ -182,7 +182,7 @@ export default function AdminRegionsScreen() {
   };
 
   const renderRegionItem = ({ item }: { item: Region }) => (
-    <Card elevation={1} style={[styles.regionCard, item.isDisabled ? styles.disabledCard : undefined]}>
+    <Card elevation={1} style={item.isDisabled ? { ...styles.regionCard, ...styles.disabledCard } : styles.regionCard}>
       <View style={styles.regionHeader}>
         <View style={styles.regionInfo}>
           <ThemedText type="h4" style={item.isDisabled ? { color: theme.textSecondary } : undefined}>
