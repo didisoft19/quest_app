@@ -227,33 +227,6 @@ export default function CategoryListingsScreen() {
         </ThemedText>
       </LinearGradient>
 
-      <View style={[styles.searchContainer, { backgroundColor: theme.backgroundDefault, borderColor: theme.border }]}>
-        <Feather name="search" size={18} color={theme.textSecondary} />
-        <TextInput
-          style={[styles.searchInput, { color: theme.text }]}
-          placeholder={getSearchPlaceholder()}
-          placeholderTextColor={theme.textSecondary}
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="search"
-          onSubmitEditing={handleSearch}
-          testID="search-input"
-        />
-        {searchQuery.length > 0 ? (
-          <Pressable onPress={handleClearSearch} hitSlop={8}>
-            <Feather name="x-circle" size={18} color={theme.textSecondary} />
-          </Pressable>
-        ) : null}
-        <Pressable
-          onPress={handleSearch}
-          style={[styles.searchButton, { backgroundColor: Colors.light.forest }]}
-        >
-          <ThemedText type="caption" style={styles.searchButtonText}>Search</ThemedText>
-        </Pressable>
-      </View>
-
       <View style={styles.filterRow}>
         {filterOptions.map(renderFilterChip)}
       </View>
@@ -287,6 +260,34 @@ export default function CategoryListingsScreen() {
 
   return (
     <ThemedView style={styles.container}>
+      <View style={[styles.searchWrapper, { paddingTop: headerHeight + Spacing.md }]}>
+        <View style={[styles.searchContainer, { backgroundColor: theme.backgroundDefault, borderColor: theme.border }]}>
+          <Feather name="search" size={18} color={theme.textSecondary} />
+          <TextInput
+            style={[styles.searchInput, { color: theme.text }]}
+            placeholder={getSearchPlaceholder()}
+            placeholderTextColor={theme.textSecondary}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="search"
+            onSubmitEditing={handleSearch}
+            testID="search-input"
+          />
+          {searchQuery.length > 0 ? (
+            <Pressable onPress={handleClearSearch} hitSlop={8}>
+              <Feather name="x-circle" size={18} color={theme.textSecondary} />
+            </Pressable>
+          ) : null}
+          <Pressable
+            onPress={handleSearch}
+            style={[styles.searchButton, { backgroundColor: Colors.light.forest }]}
+          >
+            <ThemedText type="caption" style={styles.searchButtonText}>Search</ThemedText>
+          </Pressable>
+        </View>
+      </View>
       <FlatList
         data={filteredAndSortedListings}
         keyExtractor={(item) => item.id.toString()}
@@ -294,7 +295,6 @@ export default function CategoryListingsScreen() {
         contentContainerStyle={[
           styles.listContent,
           { 
-            paddingTop: headerHeight + Spacing.md,
             paddingBottom: insets.bottom + Spacing.xl,
           },
         ]}
@@ -317,6 +317,10 @@ export default function CategoryListingsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  searchWrapper: {
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: Spacing.sm,
   },
   listContent: {
     paddingHorizontal: Spacing.lg,
