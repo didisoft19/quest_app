@@ -24,7 +24,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { useRegion } from "@/context/RegionContext";
 import { useAuth } from "@/context/AuthContext";
 import { Spacing, BorderRadius, Colors, Shadows } from "@/constants/theme";
-import { apiRequest, queryClient } from "@/lib/query-client";
+import { apiRequest, queryClient, getApiUrl } from "@/lib/query-client";
 
 const interestOptions = [
   { id: "adventure", label: "Adventure", icon: "compass" },
@@ -57,9 +57,15 @@ export default function AIScreen() {
   const [duration, setDuration] = useState(3);
   const [generatedItinerary, setGeneratedItinerary] = useState<string | null>(null);
 
-  const { data: savedItineraries, isLoading: itinerariesLoading } = useQuery({
-    queryKey: ["/api/itineraries"],
-    enabled: isAuthenticated,
+  const { data: savedItineraries, isLoading: itinerariesLoading } = useQuery<any[]>({
+    queryKey: ["/api/itineraries", user?.id],
+    queryFn: async () => {
+      const url = new URL("/api/itineraries", getApiUrl());
+      url.searchParams.set("userId", user?.id || "");
+      const res = await fetch(url);
+      return res.json();
+    },
+    enabled: isAuthenticated && !!user?.id,
   });
 
   const generateMutation = useMutation({
@@ -75,7 +81,36 @@ export default function AIScreen() {
     onSuccess: (data) => {
       setGeneratedItinerary(data.content);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      queryClient.invalidateQueries({ queryKey: ["/api/itineraries"] });
+    },
+    onError: () => {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    },
+  });
+
+  const saveItineraryMutation = useMutation({
+    mutationFn: async () => {
+      if (!generatedItinerary || !user?.id || !selectedRegion) {
+        throw new Error("Missing required data");
+      }
+      const interestLabels = selectedInterests.map(id => 
+        interestOptions.find(opt => opt.id === id)?.label || id
+      );
+      const title = `${duration}-Day ${selectedRegion.name} Trip`;
+      
+      const response = await apiRequest("POST", "/api/itineraries", {
+        userId: user.id,
+        regionId: selectedRegion.id,
+        title,
+        content: generatedItinerary,
+        interests: interestLabels,
+        duration,
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      queryClient.invalidateQueries({ queryKey: ["/api/itineraries", user?.id] });
+      setGeneratedItinerary(null);
     },
     onError: () => {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -249,13 +284,28 @@ export default function AIScreen() {
             <ThemedText type="small">Add to Calendar</ThemedText>
           </Pressable>
           <Pressable
+            onPress={() => {
+              if (isAuthenticated && selectedRegion) {
+                saveItineraryMutation.mutate();
+              }
+            }}
+            disabled={saveItineraryMutation.isPending || !isAuthenticated || !selectedRegion}
             style={[
               styles.actionButton,
-              { backgroundColor: theme.backgroundSecondary },
+              { 
+                backgroundColor: theme.backgroundSecondary,
+                opacity: (saveItineraryMutation.isPending || !isAuthenticated || !selectedRegion) ? 0.6 : 1,
+              },
             ]}
           >
-            <Feather name="bookmark" size={18} color={theme.text} />
-            <ThemedText type="small">Save</ThemedText>
+            {saveItineraryMutation.isPending ? (
+              <ActivityIndicator size="small" color={theme.text} />
+            ) : (
+              <Feather name="bookmark" size={18} color={theme.text} />
+            )}
+            <ThemedText type="small">
+              {!isAuthenticated ? "Login to Save" : !selectedRegion ? "Select Region" : saveItineraryMutation.isPending ? "Saving..." : "Save"}
+            </ThemedText>
           </Pressable>
         </View>
       </Card>
