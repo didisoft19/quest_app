@@ -1,0 +1,18 @@
+Something went wrong
+Please reload the app to continue.
+Try Again
+Error Details
+Error: listings?.filter is not a function
+
+Stack Trace:
+TypeError: listings?.filter is not a function
+    at CreateEventScreen (https://4219f7a3-1a31-4e55-b880-b0acf5708629-00-3brhipaa6z9r8.picard.replit.dev/client/index.bundle?platform=web&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.routerRoot=app&transform.reactCompiler=true&unstable_transformProfile=hermes-stable:184506:38)
+    at react-stack-bottom-frame (https://4219f7a3-1a31-4e55-b880-b0acf5708629-00-3brhipaa6z9r8.picard.replit.dev/client/index.bundle?platform=web&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.routerRoot=app&transform.reactCompiler=true&unstable_transformProfile=hermes-stable:17840:20)
+    at renderWithHooks (https://4219f7a3-1a31-4e55-b880-b0acf5708629-00-3brhipaa6z9r8.picard.replit.dev/client/index.bundle?platform=web&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.routerRoot=app&transform.reactCompiler=true&unstable_transformProfile=hermes-stable:8050:22)
+    at updateFunctionComponent (https://4219f7a3-1a31-4e55-b880-b0acf5708629-00-3brhipaa6z9r8.picard.replit.dev/client/index.bundle?platform=web&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.routerRoot=app&transform.reactCompiler=true&unstable_transformProfile=hermes-stable:9743:19)
+    at beginWork (https://4219f7a3-1a31-4e55-b880-b0acf5708629-00-3brhipaa6z9r8.picard.replit.dev/client/index.bundle?platform=web&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.routerRoot=app&transform.reactCompiler=true&unstable_transformProfile=hermes-stable:10329:18)
+    at runWithFiberInDEV (https://4219f7a3-1a31-4e55-b880-b0acf5708629-00-3brhipaa6z9r8.picard.replit.dev/client/index.bundle?platform=web&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.routerRoot=app&transform.reactCompiler=true&unstable_transformProfile=hermes-stable:5822:70)
+    at performUnitOfWork (https://4219f7a3-1a31-4e55-b880-b0acf5708629-00-3brhipaa6z9r8.picard.replit.dev/client/index.bundle?platform=web&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.routerRoot=app&transform.reactCompiler=true&unstable_transformProfile=hermes-stable:12402:95)
+    at workLoopSync (https://4219f7a3-1a31-4e55-b880-b0acf5708629-00-3brhipaa6z9r8.picard.replit.dev/client/index.bundle?platform=web&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.routerRoot=app&transform.reactCompiler=true&unstable_transformProfile=hermes-stable:12295:40)
+    at renderRootSync (https://4219f7a3-1a31-4e55-b880-b0acf5708629-00-3brhipaa6z9r8.picard.replit.dev/client/index.bundle?platform=web&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.routerRoot=app&transform.reactCompiler=true&unstable_transformProfile=hermes-stable:12279:9)
+    at performWorkOnRoot (https://4219f7a3-1a31-4e55-b880-b0acf5708629-00-3brhipaa6z9r8.picard.replit.dev/client/index.bundle?platform=web&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.routerRoot=app&transform.reactCompiler=true&unstable_transformProfile=hermes-stable:12043:44)

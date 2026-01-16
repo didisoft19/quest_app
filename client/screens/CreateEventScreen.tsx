@@ -131,7 +131,7 @@ export default function CreateEventScreen() {
     createMutation.mutate();
   };
 
-  const userListings = listings?.filter((l: any) => l.userId === user?.id) || [];
+  const userListings = Array.isArray(listings) ? listings.filter((l: any) => l.userId === user?.id) : [];
 
   return (
     <ThemedView style={styles.container}>
