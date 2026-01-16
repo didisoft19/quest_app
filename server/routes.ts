@@ -480,7 +480,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: "Business accounts can only create events in their registered region" });
       }
 
-      const event = await storage.createEvent(req.body);
+      // Convert date strings to Date objects
+      const eventData = {
+        ...req.body,
+        startDate: new Date(req.body.startDate),
+        endDate: req.body.endDate ? new Date(req.body.endDate) : null,
+      };
+
+      const event = await storage.createEvent(eventData);
       cache.invalidatePattern('events');
       cache.invalidatePattern('discover');
       res.status(201).json(event);
