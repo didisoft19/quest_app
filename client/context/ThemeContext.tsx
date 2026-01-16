@@ -18,7 +18,7 @@ const THEME_STORAGE_KEY = "@quest_theme_mode";
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const systemColorScheme = useSystemColorScheme();
-  const [themeMode, setThemeModeState] = useState<ThemeMode>("system");
+  const [themeMode, setThemeModeState] = useState<ThemeMode>("dark");
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
