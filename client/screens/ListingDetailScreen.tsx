@@ -27,7 +27,7 @@ import { ImageGallery } from "@/components/ImageGallery";
 import { useTheme } from "@/hooks/useTheme";
 import { useAuth } from "@/context/AuthContext";
 import { Spacing, BorderRadius, Colors, Shadows } from "@/constants/theme";
-import { apiRequest, queryClient } from "@/lib/query-client";
+import { apiRequest, queryClient, getApiUrl } from "@/lib/query-client";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -61,27 +61,37 @@ export default function ListingDetailScreen() {
   const navigation = useNavigation();
   const route = useRoute();
   const { id, category = "tourism" } = route.params as { id: number; category?: string };
-  const { isAuthenticated } = useAuth();
+  const { user, isAuthenticated } = useAuth();
 
   const { data: listing, isLoading } = useQuery<ListingData>({
     queryKey: ["/api/listings", id],
   });
 
   const { data: followStatus } = useQuery<{ isFollowing: boolean }>({
-    queryKey: ["/api/listings", id, "following"],
-    enabled: isAuthenticated && category === "business",
+    queryKey: ["/api/listings", id, "following", user?.id],
+    queryFn: async () => {
+      const url = new URL(`/api/listings/${id}/following`, getApiUrl());
+      url.searchParams.set("userId", user?.id || "");
+      const res = await fetch(url);
+      return res.json();
+    },
+    enabled: isAuthenticated && category === "business" && !!user?.id,
   });
 
   const isFollowing = followStatus?.isFollowing;
 
   const followMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest("POST", `/api/listings/${id}/follow`);
+      const response = await apiRequest("POST", `/api/listings/${id}/follow`, {
+        userId: user?.id,
+      });
       return response.json();
     },
     onSuccess: () => {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       queryClient.invalidateQueries({ queryKey: ["/api/listings", id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/listings", id, "following"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/user/following"] });
     },
   });
 
