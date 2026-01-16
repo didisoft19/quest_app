@@ -84,11 +84,12 @@ export default function CategoryListingsScreen() {
     return url;
   }, [category, selectedRegion?.id]);
 
-  const { data: listings = [], isLoading, refetch } = useQuery<any[]>({
+  const { data, isLoading, refetch } = useQuery<{ listings: any[]; pagination: any }>({
     queryKey: [apiUrl],
   });
 
   const sortedListings = useMemo(() => {
+    const listings = data?.listings || [];
     const sorted = [...listings];
     switch (activeFilter) {
       case "popular":
@@ -103,7 +104,7 @@ export default function CategoryListingsScreen() {
             new Date(a.createdAt || 0).getTime()
         );
     }
-  }, [listings, activeFilter]);
+  }, [data, activeFilter]);
 
   const onRefresh = async () => {
     setRefreshing(true);
