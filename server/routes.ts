@@ -1082,6 +1082,91 @@ Keep it personal and enthusiastic but practical. Focus on real experiences, not 
     }
   });
 
+  // Business Analytics: Get analytics for a business user
+  app.get("/api/business/analytics", async (req, res) => {
+    try {
+      const userId = req.query.userId as string;
+      if (!userId) {
+        return res.status(400).json({ error: "User ID required" });
+      }
+
+      const analytics = await storage.getBusinessAnalytics(userId);
+      res.json(analytics);
+    } catch (error) {
+      console.error("Error fetching business analytics:", error);
+      res.status(500).json({ error: "Failed to fetch analytics" });
+    }
+  });
+
+  // Business Analytics: Get detailed listing stats
+  app.get("/api/business/listings-stats", async (req, res) => {
+    try {
+      const userId = req.query.userId as string;
+      if (!userId) {
+        return res.status(400).json({ error: "User ID required" });
+      }
+
+      const stats = await storage.getBusinessListingsStats(userId);
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching listing stats:", error);
+      res.status(500).json({ error: "Failed to fetch listing stats" });
+    }
+  });
+
+  // Business Analytics: Get detailed event stats with RSVPs
+  app.get("/api/business/events-stats", async (req, res) => {
+    try {
+      const userId = req.query.userId as string;
+      if (!userId) {
+        return res.status(400).json({ error: "User ID required" });
+      }
+
+      const stats = await storage.getBusinessEventsStats(userId);
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching event stats:", error);
+      res.status(500).json({ error: "Failed to fetch event stats" });
+    }
+  });
+
+  // Business Analytics: Export RSVPs as CSV
+  app.get("/api/business/export-rsvps", async (req, res) => {
+    try {
+      const userId = req.query.userId as string;
+      const eventId = req.query.eventId ? parseInt(req.query.eventId as string) : undefined;
+      
+      if (!userId) {
+        return res.status(400).json({ error: "User ID required" });
+      }
+
+      const rsvps = await storage.getBusinessRsvpsForExport(userId, eventId);
+      
+      // Generate CSV
+      const headers = ["Event Title", "Event Date", "Attendee Email", "RSVP Date"];
+      const csvRows = [headers.join(",")];
+      
+      for (const rsvp of rsvps) {
+        const row = [
+          `"${rsvp.eventTitle?.replace(/"/g, '""') || ''}"`,
+          rsvp.eventDate ? new Date(rsvp.eventDate).toLocaleDateString() : '',
+          `"${rsvp.email?.replace(/"/g, '""') || ''}"`,
+          rsvp.createdAt ? new Date(rsvp.createdAt).toLocaleDateString() : '',
+        ];
+        csvRows.push(row.join(","));
+      }
+      
+      const csv = csvRows.join("\n");
+      
+      res.setHeader("Content-Type", "text/csv");
+      res.setHeader("Content-Disposition", `attachment; filename="rsvps-${Date.now()}.csv"`);
+      res.send(csv);
+    } catch (error) {
+      console.error("Error exporting RSVPs:", error);
+      res.status(500).json({ error: "Failed to export RSVPs" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

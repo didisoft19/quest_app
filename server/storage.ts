@@ -624,6 +624,167 @@ export class DatabaseStorage implements IStorage {
     const [updated] = await db.update(events).set({ isFeatured: !event.isFeatured }).where(eq(events.id, id)).returning();
     return updated || undefined;
   }
+
+  // Business Analytics Methods
+  async getBusinessAnalytics(userId: string): Promise<{
+    totalListings: number;
+    totalEvents: number;
+    totalViews: number;
+    totalFollowers: number;
+    totalRsvps: number;
+    verifiedListings: number;
+    featuredContent: number;
+  }> {
+    // Get listing stats
+    const userListings = await db.select().from(listings).where(eq(listings.userId, userId));
+    const listingIds = userListings.map(l => l.id);
+    
+    const totalViews = userListings.reduce((sum, l) => sum + (l.viewCount || 0), 0);
+    const verifiedListings = userListings.filter(l => l.isVerified).length;
+    const featuredListings = userListings.filter(l => l.isFeatured).length;
+
+    // Get follower count
+    let totalFollowers = 0;
+    if (listingIds.length > 0) {
+      const followerCounts = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(follows)
+        .where(inArray(follows.listingId, listingIds));
+      totalFollowers = Number(followerCounts[0]?.count) || 0;
+    }
+
+    // Get event stats
+    const userEvents = await db.select().from(events).where(eq(events.organizerId, userId));
+    const eventIds = userEvents.map(e => e.id);
+    const featuredEvents = userEvents.filter(e => e.isFeatured).length;
+
+    // Get RSVP count
+    let totalRsvps = 0;
+    if (eventIds.length > 0) {
+      const rsvpCounts = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(rsvps)
+        .where(inArray(rsvps.eventId, eventIds));
+      totalRsvps = Number(rsvpCounts[0]?.count) || 0;
+    }
+
+    return {
+      totalListings: userListings.length,
+      totalEvents: userEvents.length,
+      totalViews,
+      totalFollowers,
+      totalRsvps,
+      verifiedListings,
+      featuredContent: featuredListings + featuredEvents,
+    };
+  }
+
+  async getBusinessListingsStats(userId: string): Promise<any[]> {
+    const userListings = await db
+      .select({
+        id: listings.id,
+        title: listings.title,
+        category: listings.category,
+        viewCount: listings.viewCount,
+        isVerified: listings.isVerified,
+        isFeatured: listings.isFeatured,
+        createdAt: listings.createdAt,
+        regionName: regions.name,
+      })
+      .from(listings)
+      .leftJoin(regions, eq(listings.regionId, regions.id))
+      .where(eq(listings.userId, userId))
+      .orderBy(desc(listings.viewCount));
+
+    // Get follower counts for each listing
+    const listingIds = userListings.map(l => l.id);
+    const followerData = listingIds.length > 0 
+      ? await db
+          .select({
+            listingId: follows.listingId,
+            count: sql<number>`count(*)`,
+          })
+          .from(follows)
+          .where(inArray(follows.listingId, listingIds))
+          .groupBy(follows.listingId)
+      : [];
+
+    const followerMap = new Map(followerData.map(f => [f.listingId, Number(f.count)]));
+
+    return userListings.map(l => ({
+      ...l,
+      followerCount: followerMap.get(l.id) || 0,
+    }));
+  }
+
+  async getBusinessEventsStats(userId: string): Promise<any[]> {
+    const userEvents = await db
+      .select({
+        id: events.id,
+        title: events.title,
+        startDate: events.startDate,
+        endDate: events.endDate,
+        isFeatured: events.isFeatured,
+        createdAt: events.createdAt,
+        regionName: regions.name,
+      })
+      .from(events)
+      .leftJoin(regions, eq(events.regionId, regions.id))
+      .where(eq(events.organizerId, userId))
+      .orderBy(desc(events.startDate));
+
+    // Get RSVP counts for each event
+    const eventIds = userEvents.map(e => e.id);
+    const rsvpData = eventIds.length > 0
+      ? await db
+          .select({
+            eventId: rsvps.eventId,
+            count: sql<number>`count(*)`,
+          })
+          .from(rsvps)
+          .where(inArray(rsvps.eventId, eventIds))
+          .groupBy(rsvps.eventId)
+      : [];
+
+    const rsvpMap = new Map(rsvpData.map(r => [r.eventId, Number(r.count)]));
+
+    return userEvents.map(e => ({
+      ...e,
+      rsvpCount: rsvpMap.get(e.id) || 0,
+    }));
+  }
+
+  async getBusinessRsvpsForExport(userId: string, eventId?: number): Promise<any[]> {
+    // First get user's events
+    const userEvents = await db.select().from(events).where(eq(events.organizerId, userId));
+    let eventIds = userEvents.map(e => e.id);
+
+    if (eventId) {
+      // Filter to specific event if provided (and verify ownership)
+      if (!eventIds.includes(eventId)) {
+        return []; // User doesn't own this event
+      }
+      eventIds = [eventId];
+    }
+
+    if (eventIds.length === 0) {
+      return [];
+    }
+
+    const eventRsvps = await db
+      .select({
+        email: rsvps.email,
+        createdAt: rsvps.createdAt,
+        eventTitle: events.title,
+        eventDate: events.startDate,
+      })
+      .from(rsvps)
+      .innerJoin(events, eq(rsvps.eventId, events.id))
+      .where(inArray(rsvps.eventId, eventIds))
+      .orderBy(desc(rsvps.createdAt));
+
+    return eventRsvps;
+  }
 }
 
 export const storage = new DatabaseStorage();
