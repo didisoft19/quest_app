@@ -12,7 +12,7 @@ interface EventCardProps {
   title: string;
   imageUrl?: string;
   location?: string;
-  startDate: Date;
+  startDate: Date | string;
   rsvpCount?: number;
   hasVirtualTour?: boolean;
   isRsvped?: boolean;
@@ -23,7 +23,7 @@ export function EventCard({
   title,
   imageUrl,
   location,
-  startDate,
+  startDate: startDateProp,
   rsvpCount = 0,
   hasVirtualTour,
   isRsvped,
@@ -31,6 +31,8 @@ export function EventCard({
 }: EventCardProps) {
   const { theme } = useTheme();
   const [isPressed, setIsPressed] = useState(false);
+  
+  const startDate = typeof startDateProp === "string" ? new Date(startDateProp) : startDateProp;
 
   const handlePressIn = () => {
     setIsPressed(true);
