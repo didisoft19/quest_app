@@ -7,6 +7,7 @@ import {
   Pressable,
   Alert,
   Platform,
+  Modal,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
@@ -14,6 +15,7 @@ import { useNavigation } from "@react-navigation/native";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import DateTimePicker from "@react-native-community/datetimepicker";
 
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
@@ -23,6 +25,9 @@ import { useRegion } from "@/context/RegionContext";
 import { useAuth } from "@/context/AuthContext";
 import { Spacing, BorderRadius, Colors } from "@/constants/theme";
 import { apiRequest, queryClient, getApiUrl } from "@/lib/query-client";
+
+type PickerMode = "date" | "time";
+type PickerField = "startDate" | "startTime" | "endDate" | "endTime";
 
 export default function CreateEventScreen() {
   const insets = useSafeAreaInsets();
@@ -37,10 +42,16 @@ export default function CreateEventScreen() {
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [address, setAddress] = useState("");
   const [imageUrl, setImageUrl] = useState("");
-  const [startDate, setStartDate] = useState("");
-  const [startTime, setStartTime] = useState("");
-  const [endDate, setEndDate] = useState("");
-  const [endTime, setEndTime] = useState("");
+  
+  const [startDate, setStartDate] = useState<Date | null>(null);
+  const [startTime, setStartTime] = useState<Date | null>(null);
+  const [endDate, setEndDate] = useState<Date | null>(null);
+  const [endTime, setEndTime] = useState<Date | null>(null);
+
+  const [showPicker, setShowPicker] = useState(false);
+  const [pickerMode, setPickerMode] = useState<PickerMode>("date");
+  const [activeField, setActiveField] = useState<PickerField>("startDate");
+  const [tempDate, setTempDate] = useState(new Date());
 
   const { data: eventTagsData } = useQuery<Record<string, { id: number; name: string; group: string }[]>>({
     queryKey: ["/api/event-tags"],
@@ -66,6 +77,74 @@ export default function CreateEventScreen() {
 
   const [selectedListingId, setSelectedListingId] = useState<number | null>(null);
 
+  const openPicker = (field: PickerField, mode: PickerMode) => {
+    setActiveField(field);
+    setPickerMode(mode);
+    
+    let initialDate = new Date();
+    if (field === "startDate" && startDate) initialDate = startDate;
+    else if (field === "startTime" && startTime) initialDate = startTime;
+    else if (field === "endDate" && endDate) initialDate = endDate;
+    else if (field === "endTime" && endTime) initialDate = endTime;
+    
+    setTempDate(initialDate);
+    setShowPicker(true);
+  };
+
+  const handlePickerChange = (event: any, selectedDate?: Date) => {
+    if (Platform.OS === "android") {
+      setShowPicker(false);
+      if (event.type === "dismissed") return;
+    }
+    
+    if (selectedDate) {
+      setTempDate(selectedDate);
+      if (Platform.OS === "android") {
+        applyPickerValue(selectedDate);
+      }
+    }
+  };
+
+  const applyPickerValue = (date: Date) => {
+    switch (activeField) {
+      case "startDate":
+        setStartDate(date);
+        break;
+      case "startTime":
+        setStartTime(date);
+        break;
+      case "endDate":
+        setEndDate(date);
+        break;
+      case "endTime":
+        setEndTime(date);
+        break;
+    }
+  };
+
+  const confirmPicker = () => {
+    applyPickerValue(tempDate);
+    setShowPicker(false);
+  };
+
+  const formatDate = (date: Date | null) => {
+    if (!date) return "";
+    return date.toLocaleDateString("en-NG", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+  };
+
+  const formatTime = (date: Date | null) => {
+    if (!date) return "";
+    return date.toLocaleTimeString("en-NG", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    });
+  };
+
   const createMutation = useMutation({
     mutationFn: async () => {
       if (!eventRegionId) {
@@ -75,14 +154,22 @@ export default function CreateEventScreen() {
         );
       }
       if (!startDate) {
-        throw new Error("Please enter a start date");
+        throw new Error("Please select a start date");
       }
 
-      const startDateTime = new Date(`${startDate}T${startTime || "00:00"}`);
-      const endDateTime = endDate ? new Date(`${endDate}T${endTime || "23:59"}`) : null;
+      const startDateTime = new Date(startDate);
+      if (startTime) {
+        startDateTime.setHours(startTime.getHours(), startTime.getMinutes());
+      }
 
-      if (isNaN(startDateTime.getTime())) {
-        throw new Error("Invalid start date format. Use YYYY-MM-DD");
+      let endDateTime = null;
+      if (endDate) {
+        endDateTime = new Date(endDate);
+        if (endTime) {
+          endDateTime.setHours(endTime.getHours(), endTime.getMinutes());
+        } else {
+          endDateTime.setHours(23, 59);
+        }
       }
 
       const response = await apiRequest("POST", "/api/events", {
@@ -103,35 +190,226 @@ export default function CreateEventScreen() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       queryClient.invalidateQueries({ queryKey: ["/api/events"] });
       queryClient.invalidateQueries({ queryKey: ["/api/discover"] });
-      Alert.alert("Success", "Your event has been created!", [
-        { text: "OK", onPress: () => navigation.goBack() },
-      ]);
+      if (Platform.OS === "web") {
+        window.alert("Your event has been created!");
+        navigation.goBack();
+      } else {
+        Alert.alert("Success", "Your event has been created!", [
+          { text: "OK", onPress: () => navigation.goBack() },
+        ]);
+      }
     },
     onError: (error: Error) => {
-      Alert.alert("Error", error.message || "Failed to create event");
+      if (Platform.OS === "web") {
+        window.alert(error.message || "Failed to create event");
+      } else {
+        Alert.alert("Error", error.message || "Failed to create event");
+      }
     },
   });
 
   const handleSubmit = () => {
     if (!title.trim()) {
-      Alert.alert("Error", "Please enter a title");
+      if (Platform.OS === "web") {
+        window.alert("Please enter a title");
+      } else {
+        Alert.alert("Error", "Please enter a title");
+      }
       return;
     }
     if (!eventRegionId) {
-      Alert.alert("Error", isBusiness 
+      const msg = isBusiness 
         ? "Your account is not registered to a region"
-        : "Please select a region from the Discover tab first"
-      );
+        : "Please select a region from the Discover tab first";
+      if (Platform.OS === "web") {
+        window.alert(msg);
+      } else {
+        Alert.alert("Error", msg);
+      }
       return;
     }
     if (!startDate) {
-      Alert.alert("Error", "Please enter a start date");
+      if (Platform.OS === "web") {
+        window.alert("Please select a start date");
+      } else {
+        Alert.alert("Error", "Please select a start date");
+      }
       return;
     }
     createMutation.mutate();
   };
 
   const userListings = Array.isArray(listings) ? listings.filter((l: any) => l.userId === user?.id) : [];
+
+  const renderDateTimeButton = (
+    label: string,
+    value: string,
+    onPress: () => void,
+    required?: boolean
+  ) => (
+    <Pressable
+      onPress={onPress}
+      style={[
+        styles.dateButton,
+        { backgroundColor: theme.backgroundDefault, borderColor: theme.border },
+      ]}
+    >
+      <Feather name="calendar" size={18} color={theme.textSecondary} />
+      <ThemedText
+        type="body"
+        style={{ flex: 1, color: value ? theme.text : theme.textSecondary }}
+      >
+        {value || label}
+      </ThemedText>
+      {required && !value ? (
+        <ThemedText type="caption" style={{ color: Colors.light.accent }}>
+          Required
+        </ThemedText>
+      ) : null}
+    </Pressable>
+  );
+
+  const renderTimeButton = (
+    label: string,
+    value: string,
+    onPress: () => void
+  ) => (
+    <Pressable
+      onPress={onPress}
+      style={[
+        styles.dateButton,
+        { backgroundColor: theme.backgroundDefault, borderColor: theme.border },
+      ]}
+    >
+      <Feather name="clock" size={18} color={theme.textSecondary} />
+      <ThemedText
+        type="body"
+        style={{ flex: 1, color: value ? theme.text : theme.textSecondary }}
+      >
+        {value || label}
+      </ThemedText>
+    </Pressable>
+  );
+
+  const renderPicker = () => {
+    if (Platform.OS === "web") {
+      return (
+        <Modal
+          visible={showPicker}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setShowPicker(false)}
+        >
+          <Pressable
+            style={styles.modalOverlay}
+            onPress={() => setShowPicker(false)}
+          >
+            <View style={[styles.webPickerContainer, { backgroundColor: theme.backgroundDefault }]}>
+              <ThemedText type="h4" style={{ marginBottom: Spacing.md }}>
+                Select {pickerMode === "date" ? "Date" : "Time"}
+              </ThemedText>
+              <input
+                type={pickerMode}
+                value={
+                  pickerMode === "date"
+                    ? tempDate.toISOString().split("T")[0]
+                    : `${String(tempDate.getHours()).padStart(2, "0")}:${String(tempDate.getMinutes()).padStart(2, "0")}`
+                }
+                onChange={(e) => {
+                  if (pickerMode === "date") {
+                    setTempDate(new Date(e.target.value));
+                  } else {
+                    const [hours, minutes] = e.target.value.split(":");
+                    const newDate = new Date(tempDate);
+                    newDate.setHours(parseInt(hours), parseInt(minutes));
+                    setTempDate(newDate);
+                  }
+                }}
+                style={{
+                  padding: 12,
+                  fontSize: 16,
+                  borderRadius: 8,
+                  border: `1px solid ${theme.border}`,
+                  backgroundColor: theme.background,
+                  color: theme.text,
+                  width: "100%",
+                  marginBottom: 16,
+                }}
+              />
+              <View style={styles.pickerButtons}>
+                <Pressable
+                  onPress={() => setShowPicker(false)}
+                  style={[styles.pickerButton, { backgroundColor: theme.backgroundSecondary }]}
+                >
+                  <ThemedText type="body">Cancel</ThemedText>
+                </Pressable>
+                <Pressable
+                  onPress={confirmPicker}
+                  style={[styles.pickerButton, { backgroundColor: Colors.light.forest }]}
+                >
+                  <ThemedText type="body" style={{ color: "white" }}>
+                    Confirm
+                  </ThemedText>
+                </Pressable>
+              </View>
+            </View>
+          </Pressable>
+        </Modal>
+      );
+    }
+
+    if (Platform.OS === "ios") {
+      return (
+        <Modal
+          visible={showPicker}
+          transparent
+          animationType="slide"
+          onRequestClose={() => setShowPicker(false)}
+        >
+          <Pressable
+            style={styles.modalOverlay}
+            onPress={() => setShowPicker(false)}
+          >
+            <View style={[styles.iosPickerContainer, { backgroundColor: theme.backgroundDefault }]}>
+              <View style={styles.pickerHeader}>
+                <Pressable onPress={() => setShowPicker(false)}>
+                  <ThemedText type="body" style={{ color: Colors.light.link }}>
+                    Cancel
+                  </ThemedText>
+                </Pressable>
+                <Pressable onPress={confirmPicker}>
+                  <ThemedText type="body" style={{ color: Colors.light.link, fontWeight: "600" }}>
+                    Done
+                  </ThemedText>
+                </Pressable>
+              </View>
+              <DateTimePicker
+                value={tempDate}
+                mode={pickerMode}
+                display="spinner"
+                onChange={handlePickerChange}
+                minimumDate={activeField.includes("start") ? new Date() : startDate || new Date()}
+              />
+            </View>
+          </Pressable>
+        </Modal>
+      );
+    }
+
+    if (showPicker) {
+      return (
+        <DateTimePicker
+          value={tempDate}
+          mode={pickerMode}
+          display="default"
+          onChange={handlePickerChange}
+          minimumDate={activeField.includes("start") ? new Date() : startDate || new Date()}
+        />
+      );
+    }
+
+    return null;
+  };
 
   return (
     <ThemedView style={styles.container}>
@@ -235,25 +513,22 @@ export default function CreateEventScreen() {
             <ThemedText type="caption" style={[styles.label, { color: theme.textSecondary }]}>
               Start Date *
             </ThemedText>
-            <TextInput
-              style={[styles.input, { backgroundColor: theme.backgroundDefault, color: theme.text, borderColor: theme.border }]}
-              placeholder="YYYY-MM-DD"
-              placeholderTextColor={theme.textSecondary}
-              value={startDate}
-              onChangeText={setStartDate}
-            />
+            {renderDateTimeButton(
+              "Select date",
+              formatDate(startDate),
+              () => openPicker("startDate", "date"),
+              true
+            )}
           </View>
           <View style={[styles.inputGroup, { flex: 1 }]}>
             <ThemedText type="caption" style={[styles.label, { color: theme.textSecondary }]}>
               Start Time
             </ThemedText>
-            <TextInput
-              style={[styles.input, { backgroundColor: theme.backgroundDefault, color: theme.text, borderColor: theme.border }]}
-              placeholder="HH:MM"
-              placeholderTextColor={theme.textSecondary}
-              value={startTime}
-              onChangeText={setStartTime}
-            />
+            {renderTimeButton(
+              "Select time",
+              formatTime(startTime),
+              () => openPicker("startTime", "time")
+            )}
           </View>
         </View>
 
@@ -262,25 +537,21 @@ export default function CreateEventScreen() {
             <ThemedText type="caption" style={[styles.label, { color: theme.textSecondary }]}>
               End Date
             </ThemedText>
-            <TextInput
-              style={[styles.input, { backgroundColor: theme.backgroundDefault, color: theme.text, borderColor: theme.border }]}
-              placeholder="YYYY-MM-DD"
-              placeholderTextColor={theme.textSecondary}
-              value={endDate}
-              onChangeText={setEndDate}
-            />
+            {renderDateTimeButton(
+              "Select date",
+              formatDate(endDate),
+              () => openPicker("endDate", "date")
+            )}
           </View>
           <View style={[styles.inputGroup, { flex: 1 }]}>
             <ThemedText type="caption" style={[styles.label, { color: theme.textSecondary }]}>
               End Time
             </ThemedText>
-            <TextInput
-              style={[styles.input, { backgroundColor: theme.backgroundDefault, color: theme.text, borderColor: theme.border }]}
-              placeholder="HH:MM"
-              placeholderTextColor={theme.textSecondary}
-              value={endTime}
-              onChangeText={setEndTime}
-            />
+            {renderTimeButton(
+              "Select time",
+              formatTime(endTime),
+              () => openPicker("endTime", "time")
+            )}
           </View>
         </View>
 
@@ -368,6 +639,8 @@ export default function CreateEventScreen() {
           {createMutation.isPending ? "Creating..." : "Create Event"}
         </Button>
       </ScrollView>
+      
+      {renderPicker()}
     </ThemedView>
   );
 }
@@ -435,6 +708,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: Spacing.md,
   },
+  dateButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.md,
+    borderRadius: BorderRadius.md,
+    borderWidth: 1,
+  },
   listingsContainer: {
     gap: Spacing.sm,
     marginBottom: Spacing.lg,
@@ -455,5 +737,47 @@ const styles = StyleSheet.create({
   },
   submitButton: {
     marginTop: Spacing.md,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    justifyContent: "flex-end",
+  },
+  iosPickerContainer: {
+    borderTopLeftRadius: BorderRadius.lg,
+    borderTopRightRadius: BorderRadius.lg,
+    paddingBottom: 20,
+  },
+  pickerHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(0,0,0,0.1)",
+  },
+  webPickerContainer: {
+    position: "absolute",
+    top: "50%",
+    left: "50%",
+    transform: [{ translateX: -150 }, { translateY: -100 }],
+    width: 300,
+    padding: Spacing.lg,
+    borderRadius: BorderRadius.lg,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  pickerButtons: {
+    flexDirection: "row",
+    gap: Spacing.md,
+  },
+  pickerButton: {
+    flex: 1,
+    paddingVertical: Spacing.md,
+    borderRadius: BorderRadius.md,
+    alignItems: "center",
   },
 });
