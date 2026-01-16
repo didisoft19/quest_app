@@ -102,9 +102,18 @@ Preferred communication style: Simple, everyday language.
 - AsyncStorage for client-side persistence (user sessions, region preferences)
 - Server-side session management for authenticated API calls
 
+### DreemVR Integration (`client/lib/dreemvr.ts`)
+- Virtual tours powered by DreemVR embedded viewer
+- URL Pattern: `https://create.dreemvr.com/viewer/index.php?code={CODE}`
+- Store tour code in `virtualTourId` field (32-character alphanumeric)
+- Full-screen immersive experience via `VirtualTourScreen` with WebView
+- VR badge automatically shown on listing cards with virtual tours
+- Helper functions: `getDreemVRUrl()`, `extractDreemVRCode()`, `hasVirtualTour()`
+
 ### Third-Party Expo Modules
 - expo-image for optimized image loading
 - expo-calendar for event integration
 - expo-haptics for tactile feedback
-- expo-web-browser for virtual tour viewing
 - expo-linear-gradient for visual effects
+- react-native-webview for DreemVR virtual tour embedding
+- react-native-maps for listing location maps
