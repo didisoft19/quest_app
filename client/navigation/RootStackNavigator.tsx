@@ -12,6 +12,9 @@ import SearchScreen from "@/screens/SearchScreen";
 import CreateListingScreen from "@/screens/CreateListingScreen";
 import CreateEventScreen from "@/screens/CreateEventScreen";
 import AdminRegionsScreen from "@/screens/AdminRegionsScreen";
+import AdminDashboardScreen from "@/screens/AdminDashboardScreen";
+import AdminUsersScreen from "@/screens/AdminUsersScreen";
+import AdminContentScreen from "@/screens/AdminContentScreen";
 import ItineraryDetailScreen from "@/screens/ItineraryDetailScreen";
 import { useScreenOptions } from "@/hooks/useScreenOptions";
 
@@ -28,7 +31,10 @@ export type RootStackParamList = {
   CreateListing: undefined;
   CreateEvent: undefined;
   VirtualTour: { tourId: string; title?: string };
+  AdminDashboard: undefined;
   AdminRegions: undefined;
+  AdminUsers: undefined;
+  AdminContent: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -113,10 +119,31 @@ export default function RootStackNavigator() {
         }}
       />
       <Stack.Screen
+        name="AdminDashboard"
+        component={AdminDashboardScreen}
+        options={{
+          headerTitle: "Admin Panel",
+        }}
+      />
+      <Stack.Screen
         name="AdminRegions"
         component={AdminRegionsScreen}
         options={{
           headerTitle: "Manage Regions",
+        }}
+      />
+      <Stack.Screen
+        name="AdminUsers"
+        component={AdminUsersScreen}
+        options={{
+          headerTitle: "Manage Users",
+        }}
+      />
+      <Stack.Screen
+        name="AdminContent"
+        component={AdminContentScreen}
+        options={{
+          headerTitle: "Manage Content",
         }}
       />
       <Stack.Screen

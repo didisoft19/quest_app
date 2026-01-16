@@ -474,15 +474,15 @@ export default function ProfileScreen() {
             Admin Tools
           </ThemedText>
           <Pressable
-            onPress={() => (navigation as any).navigate("AdminRegions")}
+            onPress={() => (navigation as any).navigate("AdminDashboard")}
             style={[
               styles.settingsItem,
               { backgroundColor: Colors.light.accent + "10" },
             ]}
           >
-            <Feather name="map" size={20} color={Colors.light.accent} />
+            <Feather name="shield" size={20} color={Colors.light.accent} />
             <ThemedText type="body" style={{ flex: 1 }}>
-              Manage Regions
+              Admin Panel
             </ThemedText>
             <Feather name="chevron-right" size={20} color={theme.textSecondary} />
           </Pressable>
