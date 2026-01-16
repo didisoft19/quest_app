@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { getApiUrl } from "@/lib/query-client";
 import { 
   UserRole, 
   Permission, 
@@ -65,19 +66,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (username: string, password: string): Promise<boolean> => {
     try {
-      const mockUser: User = {
-        id: "user-" + Date.now(),
-        username,
-        displayName: username,
-        accountType: "individual",
-      };
-      setUser(mockUser);
-      await AsyncStorage.setItem(USER_KEY, JSON.stringify(mockUser));
+      const baseUrl = getApiUrl();
+      const url = new URL("/api/auth/login", baseUrl);
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+      if (!response.ok) {
+        return false;
+      }
+      const userData = await response.json();
+      const userWithRegionName = await enrichUserWithRegionName(userData);
+      setUser(userWithRegionName);
+      await AsyncStorage.setItem(USER_KEY, JSON.stringify(userWithRegionName));
       return true;
     } catch (error) {
       console.error("Login error:", error);
       return false;
     }
+  };
+
+  const enrichUserWithRegionName = async (userData: any): Promise<User> => {
+    if (userData.registeredRegionId) {
+      try {
+        const baseUrl = getApiUrl();
+        const url = new URL("/api/regions", baseUrl);
+        const regionsResponse = await fetch(url);
+        if (regionsResponse.ok) {
+          const regions = await regionsResponse.json();
+          const region = regions.find((r: any) => r.id === userData.registeredRegionId);
+          if (region) {
+            return { ...userData, registeredRegionName: region.name };
+          }
+        }
+      } catch {
+        // Ignore error and return user without region name
+      }
+    }
+    return userData;
   };
 
   const register = async (
@@ -88,12 +115,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     registeredRegionName?: string
   ): Promise<boolean> => {
     try {
+      const baseUrl = getApiUrl();
+      const url = new URL("/api/auth/register", baseUrl);
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password, accountType, registeredRegionId }),
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        console.error("Register error:", error);
+        return false;
+      }
+      const userData = await response.json();
       const newUser: User = {
-        id: "user-" + Date.now(),
-        username,
-        displayName: username,
-        accountType,
-        registeredRegionId,
+        ...userData,
         registeredRegionName,
       };
       setUser(newUser);

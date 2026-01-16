@@ -347,6 +347,28 @@ export default function ProfileScreen() {
         </Pressable>
       ) : null}
 
+      {user?.accountType === "admin" ? (
+        <>
+          <View style={[styles.adminDivider, { backgroundColor: theme.border }]} />
+          <ThemedText type="caption" style={[styles.adminLabel, { color: Colors.light.accent }]}>
+            Admin Tools
+          </ThemedText>
+          <Pressable
+            onPress={() => (navigation as any).navigate("AdminRegions")}
+            style={[
+              styles.settingsItem,
+              { backgroundColor: Colors.light.accent + "10" },
+            ]}
+          >
+            <Feather name="map" size={20} color={Colors.light.accent} />
+            <ThemedText type="body" style={{ flex: 1 }}>
+              Manage Regions
+            </ThemedText>
+            <Feather name="chevron-right" size={20} color={theme.textSecondary} />
+          </Pressable>
+        </>
+      ) : null}
+
       <Pressable
         onPress={handleLogout}
         style={[
@@ -515,5 +537,15 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     padding: Spacing.lg,
     borderRadius: BorderRadius.md,
+  },
+  adminDivider: {
+    height: 1,
+    marginVertical: Spacing.md,
+  },
+  adminLabel: {
+    fontWeight: "600",
+    marginBottom: Spacing.sm,
+    textTransform: "uppercase",
+    letterSpacing: 1,
   },
 });

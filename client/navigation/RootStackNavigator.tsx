@@ -10,6 +10,7 @@ import AuthScreen from "@/screens/AuthScreen";
 import VirtualTourScreen from "@/screens/VirtualTourScreen";
 import SearchScreen from "@/screens/SearchScreen";
 import CreateListingScreen from "@/screens/CreateListingScreen";
+import AdminRegionsScreen from "@/screens/AdminRegionsScreen";
 import { useScreenOptions } from "@/hooks/useScreenOptions";
 
 export type RootStackParamList = {
@@ -23,6 +24,7 @@ export type RootStackParamList = {
   Settings: undefined;
   CreateListing: undefined;
   VirtualTour: { tourId: string; title?: string };
+  AdminRegions: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -97,6 +99,13 @@ export default function RootStackNavigator() {
         component={CreateListingScreen}
         options={{
           headerTitle: "Create Listing",
+        }}
+      />
+      <Stack.Screen
+        name="AdminRegions"
+        component={AdminRegionsScreen}
+        options={{
+          headerTitle: "Manage Regions",
         }}
       />
     </Stack.Navigator>

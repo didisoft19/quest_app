@@ -24,6 +24,7 @@ export const regions = pgTable("regions", {
   name: text("name").notNull(),
   description: text("description"),
   imageUrl: text("image_url"),
+  isDisabled: boolean("is_disabled").default(false).notNull(),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 

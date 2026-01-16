@@ -73,11 +73,19 @@ Preferred communication style: Simple, everyday language.
 
 ### Data Models
 - **Users**: Authentication with guest/individual/business/admin account types
-- **Regions**: Geographic areas for content organization
+  - Business accounts have `registeredRegionId` - locked to one region for content creation
+- **Regions**: Geographic areas (Nigerian states) with `isDisabled` flag for admin control
 - **Listings**: Tourism spots, businesses with optional virtual tour integration
 - **Events**: Time-based events with RSVP functionality
 - **Itineraries**: AI-generated travel plans
 - **Follows/RSVPs**: User relationship tables
+
+### Admin Features
+- **Region Management** (`AdminRegionsScreen.tsx`): Admins can add, edit, disable, or delete regions
+  - Admin API endpoints: `GET/PUT/PATCH/DELETE /api/admin/regions/:id`
+  - Disabled regions are hidden from regular users
+  - Regions with listings/events cannot be deleted (foreign key constraint)
+  - Access via Profile > Admin Tools > Manage Regions
 
 ### Key Design Patterns
 - Shared types between client and server via `shared/` directory

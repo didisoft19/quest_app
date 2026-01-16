@@ -42,6 +42,68 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin: Get all regions (including disabled)
+  app.get("/api/admin/regions", async (req, res) => {
+    try {
+      const regions = await storage.getRegions(true);
+      res.json(regions);
+    } catch (error) {
+      console.error("Error fetching admin regions:", error);
+      res.status(500).json({ error: "Failed to fetch regions" });
+    }
+  });
+
+  // Admin: Update a region
+  app.put("/api/admin/regions/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const region = await storage.updateRegion(id, req.body);
+      if (!region) {
+        return res.status(404).json({ error: "Region not found" });
+      }
+      cache.invalidatePattern('regions');
+      cache.invalidatePattern('discover');
+      res.json(region);
+    } catch (error) {
+      console.error("Error updating region:", error);
+      res.status(500).json({ error: "Failed to update region" });
+    }
+  });
+
+  // Admin: Toggle region disabled status
+  app.patch("/api/admin/regions/:id/toggle", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const region = await storage.toggleRegionDisabled(id);
+      if (!region) {
+        return res.status(404).json({ error: "Region not found" });
+      }
+      cache.invalidatePattern('regions');
+      cache.invalidatePattern('discover');
+      res.json(region);
+    } catch (error) {
+      console.error("Error toggling region:", error);
+      res.status(500).json({ error: "Failed to toggle region status" });
+    }
+  });
+
+  // Admin: Delete a region
+  app.delete("/api/admin/regions/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.deleteRegion(id);
+      if (!success) {
+        return res.status(404).json({ error: "Region not found" });
+      }
+      cache.invalidatePattern('regions');
+      cache.invalidatePattern('discover');
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting region:", error);
+      res.status(500).json({ error: "Failed to delete region. It may have listings or events associated with it." });
+    }
+  });
+
   app.get("/api/discover", async (req, res) => {
     try {
       const regionId = req.query.regionId ? parseInt(req.query.regionId as string) : undefined;
@@ -604,6 +666,44 @@ Keep it personal and enthusiastic but practical. Focus on real experiences, not 
       });
     } catch (error) {
       res.status(500).json({ status: "unhealthy", error: String(error) });
+    }
+  });
+
+  // User authentication routes
+  app.post("/api/auth/login", async (req, res) => {
+    try {
+      const { username, password } = req.body;
+      const user = await storage.getUserByUsername(username);
+      if (!user || user.password !== password) {
+        return res.status(401).json({ error: "Invalid credentials" });
+      }
+      const { password: _, ...userWithoutPassword } = user;
+      res.json(userWithoutPassword);
+    } catch (error) {
+      console.error("Login error:", error);
+      res.status(500).json({ error: "Login failed" });
+    }
+  });
+
+  app.post("/api/auth/register", async (req, res) => {
+    try {
+      const { username, password, accountType, registeredRegionId } = req.body;
+      const existingUser = await storage.getUserByUsername(username);
+      if (existingUser) {
+        return res.status(400).json({ error: "Username already taken" });
+      }
+      const user = await storage.createUser({
+        username,
+        password,
+        displayName: username,
+        accountType: accountType || "individual",
+        registeredRegionId: registeredRegionId || null,
+      });
+      const { password: _, ...userWithoutPassword } = user;
+      res.status(201).json(userWithoutPassword);
+    } catch (error) {
+      console.error("Registration error:", error);
+      res.status(500).json({ error: "Registration failed" });
     }
   });
 

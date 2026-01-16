@@ -32,9 +32,12 @@ export interface IStorage {
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
 
-  getRegions(): Promise<Region[]>;
+  getRegions(includeDisabled?: boolean): Promise<Region[]>;
   getRegion(id: number): Promise<Region | undefined>;
   createRegion(region: InsertRegion): Promise<Region>;
+  updateRegion(id: number, updates: Partial<InsertRegion>): Promise<Region | undefined>;
+  deleteRegion(id: number): Promise<boolean>;
+  toggleRegionDisabled(id: number): Promise<Region | undefined>;
 
   getListings(regionId?: number, category?: string): Promise<Listing[]>;
   getListing(id: number): Promise<Listing | undefined>;
@@ -86,8 +89,11 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async getRegions(): Promise<Region[]> {
-    return db.select().from(regions).orderBy(regions.name);
+  async getRegions(includeDisabled = false): Promise<Region[]> {
+    if (includeDisabled) {
+      return db.select().from(regions).orderBy(regions.name);
+    }
+    return db.select().from(regions).where(eq(regions.isDisabled, false)).orderBy(regions.name);
   }
 
   async getRegion(id: number): Promise<Region | undefined> {
@@ -98,6 +104,23 @@ export class DatabaseStorage implements IStorage {
   async createRegion(region: InsertRegion): Promise<Region> {
     const [created] = await db.insert(regions).values(region).returning();
     return created;
+  }
+
+  async updateRegion(id: number, updates: Partial<InsertRegion>): Promise<Region | undefined> {
+    const [updated] = await db.update(regions).set(updates).where(eq(regions.id, id)).returning();
+    return updated || undefined;
+  }
+
+  async deleteRegion(id: number): Promise<boolean> {
+    const result = await db.delete(regions).where(eq(regions.id, id)).returning();
+    return result.length > 0;
+  }
+
+  async toggleRegionDisabled(id: number): Promise<Region | undefined> {
+    const region = await this.getRegion(id);
+    if (!region) return undefined;
+    const [updated] = await db.update(regions).set({ isDisabled: !region.isDisabled }).where(eq(regions.id, id)).returning();
+    return updated || undefined;
   }
 
   async getListings(regionId?: number, category?: string): Promise<Listing[]> {
