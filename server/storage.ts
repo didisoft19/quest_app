@@ -22,7 +22,7 @@ import {
   type InsertItinerary,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, and, gte, lte, sql } from "drizzle-orm";
+import { eq, desc, and, gte, lte, sql, inArray } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -93,19 +93,38 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getListings(regionId?: number, category?: string): Promise<Listing[]> {
-    let query = db.select().from(listings);
-    
-    if (regionId && category) {
+    // Map frontend categories to database categories
+    const getCategoryFilter = (cat: string) => {
+      switch (cat) {
+        case 'tourism':
+          return ['attraction'];
+        case 'business':
+          return ['restaurant', 'hotel', 'shopping'];
+        default:
+          return [cat];
+      }
+    };
+
+    if (category) {
+      const dbCategories = getCategoryFilter(category);
+      
+      if (regionId) {
+        return db.select().from(listings)
+          .where(and(
+            eq(listings.regionId, regionId),
+            inArray(listings.category, dbCategories)
+          ))
+          .orderBy(desc(listings.createdAt));
+      }
+      
       return db.select().from(listings)
-        .where(and(eq(listings.regionId, regionId), eq(listings.category, category)))
+        .where(inArray(listings.category, dbCategories))
         .orderBy(desc(listings.createdAt));
-    } else if (regionId) {
+    }
+    
+    if (regionId) {
       return db.select().from(listings)
         .where(eq(listings.regionId, regionId))
-        .orderBy(desc(listings.createdAt));
-    } else if (category) {
-      return db.select().from(listings)
-        .where(eq(listings.category, category))
         .orderBy(desc(listings.createdAt));
     }
     
