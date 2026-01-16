@@ -29,7 +29,7 @@ import { SkeletonLoader } from "@/components/SkeletonLoader";
 import { useTheme } from "@/hooks/useTheme";
 import { useAuth } from "@/context/AuthContext";
 import { Spacing, BorderRadius, Colors } from "@/constants/theme";
-import { apiRequest, queryClient } from "@/lib/query-client";
+import { apiRequest, queryClient, getApiUrl } from "@/lib/query-client";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -74,14 +74,21 @@ export default function EventDetailScreen() {
   });
 
   const { data: rsvpStatus } = useQuery<RsvpStatus>({
-    queryKey: ["/api/events", id, "rsvp"],
-    enabled: isAuthenticated,
+    queryKey: ["/api/events", id, "rsvp", user?.id],
+    queryFn: async () => {
+      const url = new URL(`/api/events/${id}/rsvp`, getApiUrl());
+      url.searchParams.set("userId", user?.id || "");
+      const res = await fetch(url);
+      return res.json();
+    },
+    enabled: isAuthenticated && !!user?.id,
   });
 
   const rsvpMutation = useMutation({
     mutationFn: async (userEmail: string) => {
       const response = await apiRequest("POST", `/api/events/${id}/rsvp`, {
         email: userEmail,
+        userId: user?.id,
       });
       return response.json();
     },
@@ -89,6 +96,8 @@ export default function EventDetailScreen() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setRsvpModalVisible(false);
       queryClient.invalidateQueries({ queryKey: ["/api/events", id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/events", id, "rsvp", user?.id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/user/rsvps"] });
     },
     onError: () => {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
