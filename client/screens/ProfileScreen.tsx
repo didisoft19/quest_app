@@ -90,18 +90,25 @@ export default function ProfileScreen() {
   });
 
   const handleDeleteItinerary = (itineraryId: number, title: string) => {
-    Alert.alert(
-      "Delete Itinerary",
-      `Are you sure you want to delete "${title}"?`,
-      [
-        { text: "Cancel", style: "cancel" },
-        { 
-          text: "Delete", 
-          style: "destructive",
-          onPress: () => deleteItineraryMutation.mutate(itineraryId)
-        },
-      ]
-    );
+    if (Platform.OS === "web") {
+      const confirmed = window.confirm(`Are you sure you want to delete "${title}"?`);
+      if (confirmed) {
+        deleteItineraryMutation.mutate(itineraryId);
+      }
+    } else {
+      Alert.alert(
+        "Delete Itinerary",
+        `Are you sure you want to delete "${title}"?`,
+        [
+          { text: "Cancel", style: "cancel" },
+          { 
+            text: "Delete", 
+            style: "destructive",
+            onPress: () => deleteItineraryMutation.mutate(itineraryId)
+          },
+        ]
+      );
+    }
   };
 
   const handleLogout = async () => {
@@ -267,52 +274,48 @@ export default function ProfileScreen() {
         return (
           <View style={styles.listContainer}>
             {itineraryList.map((itinerary: any) => (
-              <Pressable
-                key={itinerary.id}
-                onPress={() => (navigation as any).navigate("ItineraryDetail", {
-                  id: itinerary.id,
-                  title: itinerary.title,
-                  content: itinerary.content,
-                  duration: itinerary.duration,
-                  regionName: itinerary.regionName,
-                  createdAt: itinerary.createdAt,
-                })}
-              >
-                <Card elevation={1} style={styles.listCard}>
-                  <View style={styles.cardHeader}>
-                    <Feather name="map" size={18} color={Colors.light.link} />
-                    <ThemedText type="h4" style={{ flex: 1 }}>
-                      {itinerary.title}
-                    </ThemedText>
-                    <Pressable
-                      onPress={(e) => {
-                        e.stopPropagation();
-                        handleDeleteItinerary(itinerary.id, itinerary.title);
-                      }}
-                      hitSlop={8}
-                    >
-                      <Feather name="trash-2" size={18} color={Colors.light.error || "#EF5350"} />
-                    </Pressable>
-                  </View>
-                  <ThemedText
-                    type="caption"
-                    style={{ color: theme.textSecondary }}
-                  >
-                    Created {new Date(itinerary.createdAt).toLocaleDateString()}
+              <Card key={itinerary.id} elevation={1} style={styles.listCard}>
+                <View style={styles.cardHeader}>
+                  <Feather name="map" size={18} color={Colors.light.link} />
+                  <ThemedText type="h4" style={{ flex: 1 }}>
+                    {itinerary.title}
                   </ThemedText>
-                  {itinerary.duration ? (
-                    <ThemedText type="caption" style={{ color: theme.textSecondary }}>
-                      {itinerary.duration} day{itinerary.duration > 1 ? "s" : ""} itinerary
-                    </ThemedText>
-                  ) : null}
-                  <View style={styles.viewButton}>
-                    <ThemedText type="caption" style={{ color: Colors.light.link }}>
-                      View Details
-                    </ThemedText>
-                    <Feather name="chevron-right" size={14} color={Colors.light.link} />
-                  </View>
-                </Card>
-              </Pressable>
+                  <Pressable
+                    onPress={() => handleDeleteItinerary(itinerary.id, itinerary.title)}
+                    hitSlop={8}
+                    style={styles.deleteButton}
+                  >
+                    <Feather name="trash-2" size={18} color={Colors.light.error || "#EF5350"} />
+                  </Pressable>
+                </View>
+                <ThemedText
+                  type="caption"
+                  style={{ color: theme.textSecondary }}
+                >
+                  Created {new Date(itinerary.createdAt).toLocaleDateString()}
+                </ThemedText>
+                {itinerary.duration ? (
+                  <ThemedText type="caption" style={{ color: theme.textSecondary }}>
+                    {itinerary.duration} day{itinerary.duration > 1 ? "s" : ""} itinerary
+                  </ThemedText>
+                ) : null}
+                <Pressable
+                  onPress={() => (navigation as any).navigate("ItineraryDetail", {
+                    id: itinerary.id,
+                    title: itinerary.title,
+                    content: itinerary.content,
+                    duration: itinerary.duration,
+                    regionName: itinerary.regionName,
+                    createdAt: itinerary.createdAt,
+                  })}
+                  style={styles.viewButton}
+                >
+                  <ThemedText type="caption" style={{ color: Colors.light.link }}>
+                    View Details
+                  </ThemedText>
+                  <Feather name="chevron-right" size={14} color={Colors.light.link} />
+                </Pressable>
+              </Card>
             ))}
           </View>
         );
@@ -646,6 +649,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: Spacing.xs,
     marginTop: Spacing.sm,
+    paddingVertical: Spacing.xs,
+  },
+  deleteButton: {
+    padding: Spacing.xs,
   },
   settingsContainer: {
     paddingHorizontal: Spacing.lg,
