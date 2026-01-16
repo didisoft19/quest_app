@@ -47,7 +47,7 @@ export default function VirtualTourScreen() {
 
   if (Platform.OS === "web") {
     return (
-      <View style={[styles.container, { backgroundColor: theme.background }]}>
+      <View style={[styles.container, { backgroundColor: theme.backgroundDefault }]}>
         <View style={[styles.header, { paddingTop: insets.top + Spacing.md }]}>
           <Pressable
             onPress={() => navigation.goBack()}

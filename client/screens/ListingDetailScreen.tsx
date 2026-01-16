@@ -16,8 +16,10 @@ import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
-import * as WebBrowser from "expo-web-browser";
 import MapView, { Marker } from "react-native-maps";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import type { RootStackParamList } from "@/navigation/RootStackNavigator";
+import { hasVirtualTour, extractDreemVRCode } from "@/lib/dreemvr";
 
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
@@ -71,9 +73,13 @@ export default function ListingDetailScreen() {
     }
   };
 
-  const handleVirtualTour = async () => {
-    if (listing?.virtualTourUrl) {
-      await WebBrowser.openBrowserAsync(listing.virtualTourUrl);
+  const handleVirtualTour = () => {
+    const tourId = listing?.virtualTourId || (listing?.virtualTourUrl ? extractDreemVRCode(listing.virtualTourUrl) : null);
+    if (tourId) {
+      (navigation as NativeStackNavigationProp<RootStackParamList>).navigate("VirtualTour", {
+        tourId,
+        title: listing?.title,
+      });
     }
   };
 
@@ -213,7 +219,7 @@ export default function ListingDetailScreen() {
             </Pressable>
           ) : null}
 
-          {listing.virtualTourUrl ? (
+          {hasVirtualTour(listing) ? (
             <Pressable
               onPress={handleVirtualTour}
               style={[
@@ -229,7 +235,7 @@ export default function ListingDetailScreen() {
                   Explore Virtually
                 </ThemedText>
                 <ThemedText type="caption" style={{ color: theme.textSecondary }}>
-                  Take an immersive virtual tour
+                  Take an immersive DreemVR tour
                 </ThemedText>
               </View>
               <Feather name="chevron-right" size={20} color={Colors.light.link} />

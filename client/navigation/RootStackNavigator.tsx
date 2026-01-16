@@ -7,6 +7,7 @@ import EventDetailScreen from "@/screens/EventDetailScreen";
 import CategoryListingsScreen from "@/screens/CategoryListingsScreen";
 import NotificationsScreen from "@/screens/NotificationsScreen";
 import AuthScreen from "@/screens/AuthScreen";
+import VirtualTourScreen from "@/screens/VirtualTourScreen";
 import { useScreenOptions } from "@/hooks/useScreenOptions";
 
 export type RootStackParamList = {
@@ -19,6 +20,7 @@ export type RootStackParamList = {
   CategoryListings: { category: string };
   Settings: undefined;
   CreateListing: undefined;
+  VirtualTour: { tourId: string; title?: string };
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -70,6 +72,14 @@ export default function RootStackNavigator() {
         component={NotificationsScreen}
         options={{
           headerTitle: "Notifications",
+        }}
+      />
+      <Stack.Screen
+        name="VirtualTour"
+        component={VirtualTourScreen}
+        options={{
+          headerShown: false,
+          presentation: "fullScreenModal",
         }}
       />
     </Stack.Navigator>
