@@ -73,14 +73,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/business-tags", async (req, res) => {
+    try {
+      const cacheKey = getCacheKey('business-tags');
+      const cached = cache.get(cacheKey);
+      if (cached) {
+        return res.json(cached);
+      }
+      
+      const tags = await storage.getBusinessTags();
+      
+      const grouped = tags.reduce((acc, tag) => {
+        if (!acc[tag.group]) {
+          acc[tag.group] = [];
+        }
+        acc[tag.group].push(tag);
+        return acc;
+      }, {} as Record<string, typeof tags>);
+      
+      cache.set(cacheKey, grouped, CACHE_TTL.REGIONS);
+      res.json(grouped);
+    } catch (error) {
+      console.error("Error fetching business tags:", error);
+      res.status(500).json({ error: "Failed to fetch business tags" });
+    }
+  });
+
   app.get("/api/listings", async (req, res) => {
     try {
       const regionId = req.query.regionId ? parseInt(req.query.regionId as string) : undefined;
       const category = req.query.category as string | undefined;
+      const tag = req.query.tag as string | undefined;
       const page = req.query.page ? parseInt(req.query.page as string) : 1;
       const limit = Math.min(req.query.limit ? parseInt(req.query.limit as string) : 20, 100);
       
-      const cacheKey = getCacheKey('listings', regionId, category, page, limit);
+      const cacheKey = getCacheKey('listings', regionId, category, tag, page, limit);
       const cached = cache.get(cacheKey);
       if (cached) {
         return res.json(cached);
@@ -107,7 +134,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.json(data);
       }
       
-      const listings = await storage.getListings(regionId, category);
+      const listings = tag 
+        ? await storage.getListingsWithTags(regionId, category, tag)
+        : await storage.getListings(regionId, category);
       const startIndex = (page - 1) * limit;
       const paginatedListings = listings.slice(startIndex, startIndex + limit);
       

@@ -6,6 +6,7 @@ import {
   rsvps,
   follows,
   itineraries,
+  businessTags,
   type User,
   type InsertUser,
   type Region,
@@ -20,6 +21,7 @@ import {
   type InsertFollow,
   type Itinerary,
   type InsertItinerary,
+  type BusinessTag,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, gte, lte, sql, inArray } from "drizzle-orm";
@@ -60,6 +62,9 @@ export interface IStorage {
   getItineraries(userId: string): Promise<Itinerary[]>;
   getItinerary(id: number): Promise<Itinerary | undefined>;
   createItinerary(itinerary: InsertItinerary): Promise<Itinerary>;
+  
+  getBusinessTags(): Promise<BusinessTag[]>;
+  getListingsWithTags(regionId?: number, category?: string, tag?: string): Promise<Listing[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -377,6 +382,46 @@ export class DatabaseStorage implements IStorage {
   async createItinerary(itinerary: InsertItinerary): Promise<Itinerary> {
     const [created] = await db.insert(itineraries).values(itinerary).returning();
     return created;
+  }
+
+  async getBusinessTags(): Promise<BusinessTag[]> {
+    return db.select().from(businessTags).orderBy(businessTags.group, businessTags.name);
+  }
+
+  async getListingsWithTags(regionId?: number, category?: string, tag?: string): Promise<Listing[]> {
+    const getCategoryFilter = (cat: string) => {
+      switch (cat) {
+        case 'tourism':
+          return ['attraction'];
+        case 'business':
+          return ['restaurant', 'hotel', 'shopping'];
+        default:
+          return [cat];
+      }
+    };
+
+    const conditions = [];
+    
+    if (regionId) {
+      conditions.push(eq(listings.regionId, regionId));
+    }
+    
+    if (category) {
+      const dbCategories = getCategoryFilter(category);
+      conditions.push(inArray(listings.category, dbCategories));
+    }
+    
+    if (tag) {
+      conditions.push(sql`${listings.tags} ILIKE ${'%' + tag + '%'}`);
+    }
+    
+    if (conditions.length > 0) {
+      return db.select().from(listings)
+        .where(and(...conditions))
+        .orderBy(desc(listings.createdAt));
+    }
+    
+    return db.select().from(listings).orderBy(desc(listings.createdAt));
   }
 }
 
