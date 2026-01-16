@@ -8,6 +8,7 @@ import CategoryListingsScreen from "@/screens/CategoryListingsScreen";
 import NotificationsScreen from "@/screens/NotificationsScreen";
 import AuthScreen from "@/screens/AuthScreen";
 import VirtualTourScreen from "@/screens/VirtualTourScreen";
+import SearchScreen from "@/screens/SearchScreen";
 import { useScreenOptions } from "@/hooks/useScreenOptions";
 
 export type RootStackParamList = {
@@ -64,6 +65,14 @@ export default function RootStackNavigator() {
         component={CategoryListingsScreen}
         options={{
           headerTitle: "",
+          headerTransparent: true,
+        }}
+      />
+      <Stack.Screen
+        name="Search"
+        component={SearchScreen}
+        options={{
+          headerTitle: "Search",
           headerTransparent: true,
         }}
       />
