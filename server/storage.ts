@@ -66,6 +66,7 @@ export interface IStorage {
   getItineraries(userId: string): Promise<Itinerary[]>;
   getItinerary(id: number): Promise<Itinerary | undefined>;
   createItinerary(itinerary: InsertItinerary): Promise<Itinerary>;
+  deleteItinerary(id: number): Promise<void>;
   
   getBusinessTags(): Promise<BusinessTag[]>;
   getListingsWithTags(regionId?: number, category?: string, tag?: string): Promise<Listing[]>;
@@ -408,6 +409,10 @@ export class DatabaseStorage implements IStorage {
   async createItinerary(itinerary: InsertItinerary): Promise<Itinerary> {
     const [created] = await db.insert(itineraries).values(itinerary).returning();
     return created;
+  }
+
+  async deleteItinerary(id: number): Promise<void> {
+    await db.delete(itineraries).where(eq(itineraries.id, id));
   }
 
   async getBusinessTags(): Promise<BusinessTag[]> {

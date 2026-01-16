@@ -1,11 +1,11 @@
 import React, { useState } from "react";
-import { View, StyleSheet, Pressable, Image, FlatList, Switch, Platform } from "react-native";
+import { View, StyleSheet, Pressable, Image, FlatList, Switch, Platform, Alert } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { useNavigation } from "@react-navigation/native";
 import { Feather } from "@expo/vector-icons";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 
 import { ThemedText } from "@/components/ThemedText";
@@ -18,6 +18,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { useAuth } from "@/context/AuthContext";
 import { useRegion } from "@/context/RegionContext";
 import { Spacing, BorderRadius, Colors, Shadows } from "@/constants/theme";
+import { apiRequest, queryClient, getApiUrl } from "@/lib/query-client";
 
 type ProfileTab = "itineraries" | "following" | "rsvps";
 
@@ -39,19 +40,69 @@ export default function ProfileScreen() {
   const [activeTab, setActiveTab] = useState<ProfileTab>("itineraries");
 
   const { data: itineraries = [] } = useQuery<any[]>({
-    queryKey: ["/api/itineraries"],
-    enabled: isAuthenticated,
+    queryKey: ["/api/itineraries", user?.id],
+    queryFn: async () => {
+      const url = new URL("/api/itineraries", getApiUrl());
+      url.searchParams.set("userId", user?.id || "");
+      const res = await fetch(url);
+      return res.json();
+    },
+    enabled: isAuthenticated && !!user?.id,
   });
 
   const { data: following = [] } = useQuery<any[]>({
-    queryKey: ["/api/user/following"],
-    enabled: isAuthenticated,
+    queryKey: ["/api/user/following", user?.id],
+    queryFn: async () => {
+      const url = new URL("/api/user/following", getApiUrl());
+      url.searchParams.set("userId", user?.id || "");
+      const res = await fetch(url);
+      return res.json();
+    },
+    enabled: isAuthenticated && !!user?.id,
   });
 
   const { data: rsvps = [] } = useQuery<any[]>({
-    queryKey: ["/api/user/rsvps"],
-    enabled: isAuthenticated,
+    queryKey: ["/api/user/rsvps", user?.id],
+    queryFn: async () => {
+      const url = new URL("/api/user/rsvps", getApiUrl());
+      url.searchParams.set("userId", user?.id || "");
+      const res = await fetch(url);
+      return res.json();
+    },
+    enabled: isAuthenticated && !!user?.id,
   });
+
+  const deleteItineraryMutation = useMutation({
+    mutationFn: async (itineraryId: number) => {
+      const response = await apiRequest("DELETE", `/api/itineraries/${itineraryId}`, {
+        userId: user?.id,
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      queryClient.invalidateQueries({ queryKey: ["/api/itineraries", user?.id] });
+    },
+    onError: () => {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      Alert.alert("Error", "Failed to delete itinerary");
+    },
+  });
+
+  const handleDeleteItinerary = (itineraryId: number, title: string) => {
+    Alert.alert(
+      "Delete Itinerary",
+      `Are you sure you want to delete "${title}"?`,
+      [
+        { text: "Cancel", style: "cancel" },
+        { 
+          text: "Delete", 
+          style: "destructive",
+          onPress: () => deleteItineraryMutation.mutate(itineraryId)
+        },
+      ]
+    );
+  };
 
   const handleLogout = async () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -222,6 +273,12 @@ export default function ProfileScreen() {
                   <ThemedText type="h4" style={{ flex: 1 }}>
                     {itinerary.title}
                   </ThemedText>
+                  <Pressable
+                    onPress={() => handleDeleteItinerary(itinerary.id, itinerary.title)}
+                    hitSlop={8}
+                  >
+                    <Feather name="trash-2" size={18} color={Colors.light.error || "#EF5350"} />
+                  </Pressable>
                 </View>
                 <ThemedText
                   type="caption"
@@ -229,6 +286,11 @@ export default function ProfileScreen() {
                 >
                   Created {new Date(itinerary.createdAt).toLocaleDateString()}
                 </ThemedText>
+                {itinerary.duration ? (
+                  <ThemedText type="caption" style={{ color: theme.textSecondary }}>
+                    {itinerary.duration} day{itinerary.duration > 1 ? "s" : ""} itinerary
+                  </ThemedText>
+                ) : null}
               </Card>
             ))}
           </View>
@@ -247,15 +309,21 @@ export default function ProfileScreen() {
         }
         return (
           <View style={styles.listContainer}>
-            {followingList.map((business: any) => (
-              <Card key={business.id} elevation={1} style={styles.listCard}>
-                <View style={styles.cardHeader}>
-                  <Feather name="briefcase" size={18} color={Colors.light.accent} />
-                  <ThemedText type="h4" style={{ flex: 1 }}>
-                    {business.title}
-                  </ThemedText>
-                </View>
-              </Card>
+            {followingList.map((item: any) => (
+              <Pressable
+                key={item.id}
+                onPress={() => (navigation as any).navigate("ListingDetail", { id: item.listingId || item.id, category: "business" })}
+              >
+                <Card elevation={1} style={styles.listCard}>
+                  <View style={styles.cardHeader}>
+                    <Feather name="briefcase" size={18} color={Colors.light.accent} />
+                    <ThemedText type="h4" style={{ flex: 1 }}>
+                      {item.listing?.title || item.title || "Business"}
+                    </ThemedText>
+                    <Feather name="chevron-right" size={18} color={theme.textSecondary} />
+                  </View>
+                </Card>
+              </Pressable>
             ))}
           </View>
         );
@@ -274,22 +342,28 @@ export default function ProfileScreen() {
         return (
           <View style={styles.listContainer}>
             {rsvpList.map((rsvp: any) => (
-              <Card key={rsvp.id} elevation={1} style={styles.listCard}>
-                <View style={styles.cardHeader}>
-                  <Feather name="calendar" size={18} color="#9C27B0" />
-                  <ThemedText type="h4" style={{ flex: 1 }}>
-                    {rsvp.event?.title || "Event"}
+              <Pressable
+                key={rsvp.id}
+                onPress={() => (navigation as any).navigate("EventDetail", { id: rsvp.eventId || rsvp.event?.id })}
+              >
+                <Card elevation={1} style={styles.listCard}>
+                  <View style={styles.cardHeader}>
+                    <Feather name="calendar" size={18} color="#9C27B0" />
+                    <ThemedText type="h4" style={{ flex: 1 }}>
+                      {rsvp.event?.title || "Event"}
+                    </ThemedText>
+                    <Feather name="chevron-right" size={18} color={theme.textSecondary} />
+                  </View>
+                  <ThemedText
+                    type="caption"
+                    style={{ color: theme.textSecondary }}
+                  >
+                    {rsvp.event?.startDate
+                      ? new Date(rsvp.event.startDate).toLocaleDateString()
+                      : ""}
                   </ThemedText>
-                </View>
-                <ThemedText
-                  type="caption"
-                  style={{ color: theme.textSecondary }}
-                >
-                  {rsvp.event?.startDate
-                    ? new Date(rsvp.event.startDate).toLocaleDateString()
-                    : ""}
-                </ThemedText>
-              </Card>
+                </Card>
+              </Pressable>
             ))}
           </View>
         );

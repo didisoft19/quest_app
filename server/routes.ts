@@ -558,6 +558,32 @@ Keep it personal and enthusiastic but practical. Focus on real experiences, not 
     }
   });
 
+  app.delete("/api/itineraries/:id", async (req, res) => {
+    try {
+      const itineraryId = parseInt(req.params.id);
+      const { userId } = req.body;
+
+      if (!userId) {
+        return res.status(400).json({ error: "User ID required" });
+      }
+
+      const itinerary = await storage.getItinerary(itineraryId);
+      if (!itinerary) {
+        return res.status(404).json({ error: "Itinerary not found" });
+      }
+
+      if (itinerary.userId !== userId) {
+        return res.status(403).json({ error: "Not authorized to delete this itinerary" });
+      }
+
+      await storage.deleteItinerary(itineraryId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting itinerary:", error);
+      res.status(500).json({ error: "Failed to delete itinerary" });
+    }
+  });
+
   // Nigerian state coordinates for weather lookup
   const stateCoordinates: Record<string, { lat: number; lon: number }> = {
     "Lagos": { lat: 6.5244, lon: 3.3792 },
