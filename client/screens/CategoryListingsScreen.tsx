@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
   View,
   StyleSheet,
@@ -51,6 +51,15 @@ export default function CategoryListingsScreen() {
   const [activeFilter, setActiveFilter] = useState<SortOption>("recent");
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+
+  // Debounce search input - wait 400ms after user stops typing
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   const getCategoryTitle = () => {
     switch (category) {
@@ -93,10 +102,10 @@ export default function CategoryListingsScreen() {
   const filteredAndSortedListings = useMemo(() => {
     const listings = data?.listings || [];
     
-    // Filter by search query
-    const filtered = searchQuery.trim()
+    // Filter by debounced search query
+    const filtered = debouncedSearch.trim()
       ? listings.filter((item: any) => {
-          const query = searchQuery.toLowerCase();
+          const query = debouncedSearch.toLowerCase();
           const title = (item.title || "").toLowerCase();
           const description = (item.description || "").toLowerCase();
           const address = (item.address || "").toLowerCase();
@@ -119,7 +128,7 @@ export default function CategoryListingsScreen() {
             new Date(a.createdAt || 0).getTime()
         );
     }
-  }, [data, activeFilter, searchQuery]);
+  }, [data, activeFilter, debouncedSearch]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -213,7 +222,7 @@ export default function CategoryListingsScreen() {
         </ThemedText>
         <ThemedText type="caption" style={styles.resultCount}>
           {filteredAndSortedListings.length} {filteredAndSortedListings.length === 1 ? "result" : "results"}
-          {searchQuery.trim() ? ` for "${searchQuery}"` : ""}
+          {debouncedSearch.trim() ? ` for "${debouncedSearch}"` : ""}
         </ThemedText>
       </LinearGradient>
 
