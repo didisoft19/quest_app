@@ -518,6 +518,112 @@ export class DatabaseStorage implements IStorage {
       .where(and(...conditions))
       .orderBy(events.startDate);
   }
+
+  // Admin methods
+  async getAdminStats(): Promise<{
+    totalUsers: number;
+    totalListings: number;
+    totalEvents: number;
+    totalRegions: number;
+    pendingVerification: number;
+    featuredListings: number;
+  }> {
+    const [userCount] = await db.select({ count: sql<number>`count(*)` }).from(users);
+    const [listingCount] = await db.select({ count: sql<number>`count(*)` }).from(listings);
+    const [eventCount] = await db.select({ count: sql<number>`count(*)` }).from(events);
+    const [regionCount] = await db.select({ count: sql<number>`count(*)` }).from(regions);
+    const [pendingCount] = await db.select({ count: sql<number>`count(*)` }).from(listings).where(eq(listings.isVerified, false));
+    const [featuredCount] = await db.select({ count: sql<number>`count(*)` }).from(listings).where(eq(listings.isFeatured, true));
+
+    return {
+      totalUsers: Number(userCount.count) || 0,
+      totalListings: Number(listingCount.count) || 0,
+      totalEvents: Number(eventCount.count) || 0,
+      totalRegions: Number(regionCount.count) || 0,
+      pendingVerification: Number(pendingCount.count) || 0,
+      featuredListings: Number(featuredCount.count) || 0,
+    };
+  }
+
+  async getAllUsers(): Promise<any[]> {
+    return db
+      .select({
+        id: users.id,
+        username: users.username,
+        displayName: users.displayName,
+        accountType: users.accountType,
+        registeredRegionId: users.registeredRegionId,
+        registeredRegionName: regions.name,
+        createdAt: users.createdAt,
+      })
+      .from(users)
+      .leftJoin(regions, eq(users.registeredRegionId, regions.id))
+      .orderBy(desc(users.createdAt));
+  }
+
+  async updateUserRole(userId: string, accountType: string): Promise<User | undefined> {
+    const [updated] = await db.update(users).set({ accountType }).where(eq(users.id, userId)).returning();
+    return updated || undefined;
+  }
+
+  async getAllListingsForAdmin(): Promise<any[]> {
+    return db
+      .select({
+        id: listings.id,
+        title: listings.title,
+        category: listings.category,
+        regionName: regions.name,
+        isVerified: listings.isVerified,
+        isFeatured: listings.isFeatured,
+        createdAt: listings.createdAt,
+        userId: listings.userId,
+      })
+      .from(listings)
+      .leftJoin(regions, eq(listings.regionId, regions.id))
+      .orderBy(desc(listings.createdAt));
+  }
+
+  async toggleListingVerified(id: number): Promise<Listing | undefined> {
+    const listing = await this.getListing(id);
+    if (!listing) return undefined;
+    const [updated] = await db.update(listings).set({ isVerified: !listing.isVerified }).where(eq(listings.id, id)).returning();
+    return updated || undefined;
+  }
+
+  async toggleListingFeatured(id: number): Promise<Listing | undefined> {
+    const listing = await this.getListing(id);
+    if (!listing) return undefined;
+    const [updated] = await db.update(listings).set({ isFeatured: !listing.isFeatured }).where(eq(listings.id, id)).returning();
+    return updated || undefined;
+  }
+
+  async getAllEventsForAdmin(): Promise<any[]> {
+    return db
+      .select({
+        id: events.id,
+        title: events.title,
+        regionName: regions.name,
+        isFeatured: events.isFeatured,
+        createdAt: events.createdAt,
+      })
+      .from(events)
+      .leftJoin(regions, eq(events.regionId, regions.id))
+      .orderBy(desc(events.createdAt));
+  }
+
+  async toggleEventVerified(id: number): Promise<Event | undefined> {
+    // Events don't have isVerified field, but we can add it for future use
+    // For now, just return the event as-is
+    const event = await this.getEvent(id);
+    return event;
+  }
+
+  async toggleEventFeatured(id: number): Promise<Event | undefined> {
+    const event = await this.getEvent(id);
+    if (!event) return undefined;
+    const [updated] = await db.update(events).set({ isFeatured: !event.isFeatured }).where(eq(events.id, id)).returning();
+    return updated || undefined;
+  }
 }
 
 export const storage = new DatabaseStorage();

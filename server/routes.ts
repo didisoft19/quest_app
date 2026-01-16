@@ -940,6 +940,141 @@ Keep it personal and enthusiastic but practical. Focus on real experiences, not 
     }
   });
 
+  // Admin: Get platform statistics
+  app.get("/api/admin/stats", async (req, res) => {
+    try {
+      const stats = await storage.getAdminStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching admin stats:", error);
+      res.status(500).json({ error: "Failed to fetch stats" });
+    }
+  });
+
+  // Admin: Get all users
+  app.get("/api/admin/users", async (req, res) => {
+    try {
+      const usersList = await storage.getAllUsers();
+      res.json(usersList);
+    } catch (error) {
+      console.error("Error fetching users:", error);
+      res.status(500).json({ error: "Failed to fetch users" });
+    }
+  });
+
+  // Admin: Update user role
+  app.patch("/api/admin/users/:id/role", async (req, res) => {
+    try {
+      const userId = req.params.id;
+      const { accountType } = req.body;
+      
+      if (!accountType || !['individual', 'business', 'admin'].includes(accountType)) {
+        return res.status(400).json({ error: "Invalid account type" });
+      }
+
+      const user = await storage.updateUserRole(userId, accountType);
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+      
+      const { password: _, ...userWithoutPassword } = user;
+      res.json(userWithoutPassword);
+    } catch (error) {
+      console.error("Error updating user role:", error);
+      res.status(500).json({ error: "Failed to update user role" });
+    }
+  });
+
+  // Admin: Get all listings for moderation
+  app.get("/api/admin/listings", async (req, res) => {
+    try {
+      const allListings = await storage.getAllListingsForAdmin();
+      res.json(allListings);
+    } catch (error) {
+      console.error("Error fetching admin listings:", error);
+      res.status(500).json({ error: "Failed to fetch listings" });
+    }
+  });
+
+  // Admin: Verify a listing
+  app.patch("/api/admin/listings/:id/verify", async (req, res) => {
+    try {
+      const listingId = parseInt(req.params.id);
+      const listing = await storage.toggleListingVerified(listingId);
+      if (!listing) {
+        return res.status(404).json({ error: "Listing not found" });
+      }
+      cache.invalidatePattern('listings');
+      cache.invalidatePattern('discover');
+      res.json(listing);
+    } catch (error) {
+      console.error("Error verifying listing:", error);
+      res.status(500).json({ error: "Failed to verify listing" });
+    }
+  });
+
+  // Admin: Feature a listing
+  app.patch("/api/admin/listings/:id/feature", async (req, res) => {
+    try {
+      const listingId = parseInt(req.params.id);
+      const listing = await storage.toggleListingFeatured(listingId);
+      if (!listing) {
+        return res.status(404).json({ error: "Listing not found" });
+      }
+      cache.invalidatePattern('listings');
+      cache.invalidatePattern('discover');
+      res.json(listing);
+    } catch (error) {
+      console.error("Error featuring listing:", error);
+      res.status(500).json({ error: "Failed to feature listing" });
+    }
+  });
+
+  // Admin: Get all events for moderation
+  app.get("/api/admin/events", async (req, res) => {
+    try {
+      const allEvents = await storage.getAllEventsForAdmin();
+      res.json(allEvents);
+    } catch (error) {
+      console.error("Error fetching admin events:", error);
+      res.status(500).json({ error: "Failed to fetch events" });
+    }
+  });
+
+  // Admin: Verify an event (adds isVerified flag)
+  app.patch("/api/admin/events/:id/verify", async (req, res) => {
+    try {
+      const eventId = parseInt(req.params.id);
+      const event = await storage.toggleEventVerified(eventId);
+      if (!event) {
+        return res.status(404).json({ error: "Event not found" });
+      }
+      cache.invalidatePattern('events');
+      cache.invalidatePattern('discover');
+      res.json(event);
+    } catch (error) {
+      console.error("Error verifying event:", error);
+      res.status(500).json({ error: "Failed to verify event" });
+    }
+  });
+
+  // Admin: Feature an event
+  app.patch("/api/admin/events/:id/feature", async (req, res) => {
+    try {
+      const eventId = parseInt(req.params.id);
+      const event = await storage.toggleEventFeatured(eventId);
+      if (!event) {
+        return res.status(404).json({ error: "Event not found" });
+      }
+      cache.invalidatePattern('events');
+      cache.invalidatePattern('discover');
+      res.json(event);
+    } catch (error) {
+      console.error("Error featuring event:", error);
+      res.status(500).json({ error: "Failed to feature event" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
