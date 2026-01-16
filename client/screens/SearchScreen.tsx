@@ -1,11 +1,10 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
   View,
   StyleSheet,
   FlatList,
   TextInput,
   Pressable,
-  Keyboard,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -19,7 +18,7 @@ import { ListingCard } from "@/components/ListingCard";
 import { EventCard } from "@/components/EventCard";
 import { useTheme } from "@/hooks/useTheme";
 import { useRegion } from "@/context/RegionContext";
-import { Spacing, BorderRadius, Colors } from "@/constants/theme";
+import { Spacing, BorderRadius } from "@/constants/theme";
 
 type SearchResultType = "listing" | "event";
 
@@ -43,7 +42,15 @@ export default function SearchScreen() {
   const { selectedRegion } = useRegion();
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeSearch, setActiveSearch] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+
+  // Debounce search - show suggestions after 300ms of no typing
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedQuery(searchQuery.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   const listingsUrl = useMemo(() => {
     let url = "/api/listings";
@@ -69,21 +76,15 @@ export default function SearchScreen() {
     queryKey: [eventsUrl],
   });
 
-  const handleSearch = () => {
-    Keyboard.dismiss();
-    setActiveSearch(searchQuery.trim());
-  };
-
   const handleClearSearch = () => {
     setSearchQuery("");
-    setActiveSearch("");
   };
 
   const searchResults = useMemo(() => {
-    if (!activeSearch) return [];
+    if (!debouncedQuery) return [];
 
     const results: SearchResult[] = [];
-    const query = activeSearch.toLowerCase();
+    const query = debouncedQuery.toLowerCase();
 
     const listings = listingsData?.listings || [];
     listings.forEach((listing: any) => {
@@ -125,7 +126,7 @@ export default function SearchScreen() {
     });
 
     return results;
-  }, [activeSearch, listingsData, eventsData]);
+  }, [debouncedQuery, listingsData, eventsData]);
 
   const getCategoryForListing = (category?: string) => {
     switch (category) {
@@ -183,7 +184,7 @@ export default function SearchScreen() {
   };
 
   const renderEmpty = () => {
-    if (!activeSearch) {
+    if (!debouncedQuery) {
       return (
         <View style={styles.emptyContainer}>
           <Feather name="search" size={48} color={theme.textSecondary} />
@@ -224,8 +225,6 @@ export default function SearchScreen() {
             autoCapitalize="none"
             autoCorrect={false}
             autoFocus
-            returnKeyType="search"
-            onSubmitEditing={handleSearch}
             testID="global-search-input"
           />
           {searchQuery.length > 0 ? (
@@ -233,16 +232,10 @@ export default function SearchScreen() {
               <Feather name="x-circle" size={18} color={theme.textSecondary} />
             </Pressable>
           ) : null}
-          <Pressable
-            onPress={handleSearch}
-            style={[styles.searchButton, { backgroundColor: Colors.light.forest }]}
-          >
-            <ThemedText type="caption" style={styles.searchButtonText}>Search</ThemedText>
-          </Pressable>
         </View>
-        {activeSearch ? (
+        {debouncedQuery ? (
           <ThemedText type="caption" style={[styles.resultCount, { color: theme.textSecondary }]}>
-            {searchResults.length} {searchResults.length === 1 ? "result" : "results"} for "{activeSearch}"
+            {searchResults.length} {searchResults.length === 1 ? "result" : "results"} for "{debouncedQuery}"
           </ThemedText>
         ) : null}
       </View>
@@ -284,16 +277,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 16,
     paddingVertical: Spacing.xs,
-  },
-  searchButton: {
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    borderRadius: BorderRadius.md,
-    marginLeft: Spacing.xs,
-  },
-  searchButtonText: {
-    color: "#FFFFFF",
-    fontWeight: "600",
   },
   resultCount: {
     marginTop: Spacing.sm,
