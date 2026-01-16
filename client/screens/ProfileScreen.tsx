@@ -267,31 +267,52 @@ export default function ProfileScreen() {
         return (
           <View style={styles.listContainer}>
             {itineraryList.map((itinerary: any) => (
-              <Card key={itinerary.id} elevation={1} style={styles.listCard}>
-                <View style={styles.cardHeader}>
-                  <Feather name="map" size={18} color={Colors.light.link} />
-                  <ThemedText type="h4" style={{ flex: 1 }}>
-                    {itinerary.title}
-                  </ThemedText>
-                  <Pressable
-                    onPress={() => handleDeleteItinerary(itinerary.id, itinerary.title)}
-                    hitSlop={8}
+              <Pressable
+                key={itinerary.id}
+                onPress={() => (navigation as any).navigate("ItineraryDetail", {
+                  id: itinerary.id,
+                  title: itinerary.title,
+                  content: itinerary.content,
+                  duration: itinerary.duration,
+                  regionName: itinerary.regionName,
+                  createdAt: itinerary.createdAt,
+                })}
+              >
+                <Card elevation={1} style={styles.listCard}>
+                  <View style={styles.cardHeader}>
+                    <Feather name="map" size={18} color={Colors.light.link} />
+                    <ThemedText type="h4" style={{ flex: 1 }}>
+                      {itinerary.title}
+                    </ThemedText>
+                    <Pressable
+                      onPress={(e) => {
+                        e.stopPropagation();
+                        handleDeleteItinerary(itinerary.id, itinerary.title);
+                      }}
+                      hitSlop={8}
+                    >
+                      <Feather name="trash-2" size={18} color={Colors.light.error || "#EF5350"} />
+                    </Pressable>
+                  </View>
+                  <ThemedText
+                    type="caption"
+                    style={{ color: theme.textSecondary }}
                   >
-                    <Feather name="trash-2" size={18} color={Colors.light.error || "#EF5350"} />
-                  </Pressable>
-                </View>
-                <ThemedText
-                  type="caption"
-                  style={{ color: theme.textSecondary }}
-                >
-                  Created {new Date(itinerary.createdAt).toLocaleDateString()}
-                </ThemedText>
-                {itinerary.duration ? (
-                  <ThemedText type="caption" style={{ color: theme.textSecondary }}>
-                    {itinerary.duration} day{itinerary.duration > 1 ? "s" : ""} itinerary
+                    Created {new Date(itinerary.createdAt).toLocaleDateString()}
                   </ThemedText>
-                ) : null}
-              </Card>
+                  {itinerary.duration ? (
+                    <ThemedText type="caption" style={{ color: theme.textSecondary }}>
+                      {itinerary.duration} day{itinerary.duration > 1 ? "s" : ""} itinerary
+                    </ThemedText>
+                  ) : null}
+                  <View style={styles.viewButton}>
+                    <ThemedText type="caption" style={{ color: Colors.light.link }}>
+                      View Details
+                    </ThemedText>
+                    <Feather name="chevron-right" size={14} color={Colors.light.link} />
+                  </View>
+                </Card>
+              </Pressable>
             ))}
           </View>
         );
@@ -619,6 +640,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: Spacing.sm,
     marginBottom: Spacing.xs,
+  },
+  viewButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.xs,
+    marginTop: Spacing.sm,
   },
   settingsContainer: {
     paddingHorizontal: Spacing.lg,

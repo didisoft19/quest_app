@@ -12,12 +12,14 @@ import SearchScreen from "@/screens/SearchScreen";
 import CreateListingScreen from "@/screens/CreateListingScreen";
 import CreateEventScreen from "@/screens/CreateEventScreen";
 import AdminRegionsScreen from "@/screens/AdminRegionsScreen";
+import ItineraryDetailScreen from "@/screens/ItineraryDetailScreen";
 import { useScreenOptions } from "@/hooks/useScreenOptions";
 
 export type RootStackParamList = {
   Main: undefined;
   ListingDetail: { id: number; category: string };
   EventDetail: { id: number };
+  ItineraryDetail: { id: number; title: string; content: string; duration?: number; regionName?: string; createdAt: string };
   Auth: { isRegister?: boolean };
   Search: undefined;
   Notifications: undefined;
@@ -115,6 +117,13 @@ export default function RootStackNavigator() {
         component={AdminRegionsScreen}
         options={{
           headerTitle: "Manage Regions",
+        }}
+      />
+      <Stack.Screen
+        name="ItineraryDetail"
+        component={ItineraryDetailScreen}
+        options={{
+          headerTitle: "Itinerary",
         }}
       />
     </Stack.Navigator>
