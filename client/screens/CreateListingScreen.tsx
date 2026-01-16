@@ -31,10 +31,8 @@ type CategoryOption = {
 };
 
 const categoryOptions: CategoryOption[] = [
-  { id: "attraction", label: "Tourism Spot", icon: "compass" },
-  { id: "restaurant", label: "Restaurant", icon: "coffee" },
-  { id: "hotel", label: "Hotel", icon: "home" },
-  { id: "shopping", label: "Shopping", icon: "shopping-bag" },
+  { id: "tourism", label: "Tourism", icon: "compass" },
+  { id: "business", label: "Business", icon: "briefcase" },
 ];
 
 export default function CreateListingScreen() {
@@ -47,7 +45,8 @@ export default function CreateListingScreen() {
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [category, setCategory] = useState("attraction");
+  const [category, setCategory] = useState("tourism");
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [address, setAddress] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [virtualTourId, setVirtualTourId] = useState("");
@@ -74,7 +73,8 @@ export default function CreateListingScreen() {
       const response = await apiRequest("POST", "/api/listings", {
         title,
         description,
-        category,
+        category: category === "business" ? "business" : "attraction",
+        tags: category === "business" && selectedTag ? selectedTag : undefined,
         address,
         imageUrl: imageUrl || undefined,
         virtualTourId: virtualTourId || undefined,
@@ -172,7 +172,12 @@ export default function CreateListingScreen() {
             {categoryOptions.map((option) => (
               <Pressable
                 key={option.id}
-                onPress={() => setCategory(option.id)}
+                onPress={() => {
+                  setCategory(option.id);
+                  if (option.id === "tourism") {
+                    setSelectedTag(null);
+                  }
+                }}
                 style={[
                   styles.categoryOption,
                   { backgroundColor: theme.backgroundDefault, borderColor: theme.border },
@@ -197,6 +202,43 @@ export default function CreateListingScreen() {
             ))}
           </View>
         </View>
+
+        {category === "business" && tagsData ? (
+          <View style={styles.inputGroup}>
+            <ThemedText type="caption" style={[styles.label, { color: theme.textSecondary }]}>
+              Business Type *
+            </ThemedText>
+            <View style={styles.tagsContainer}>
+              {Object.entries(tagsData).map(([group, tags]) => (
+                <View key={group} style={styles.tagGroup}>
+                  <ThemedText type="caption" style={[styles.tagGroupLabel, { color: theme.textSecondary }]}>
+                    {group}
+                  </ThemedText>
+                  <View style={styles.tagRow}>
+                    {tags.map((tag) => (
+                      <Pressable
+                        key={tag.id}
+                        onPress={() => setSelectedTag(tag.name)}
+                        style={[
+                          styles.tagChip,
+                          { backgroundColor: theme.backgroundDefault, borderColor: theme.border },
+                          selectedTag === tag.name && { borderColor: Colors.light.forest, backgroundColor: Colors.light.forest + "15" },
+                        ]}
+                      >
+                        <ThemedText
+                          type="caption"
+                          style={{ color: selectedTag === tag.name ? Colors.light.forest : theme.text }}
+                        >
+                          {tag.name}
+                        </ThemedText>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : null}
 
         <View style={styles.inputGroup}>
           <ThemedText type="caption" style={[styles.label, { color: theme.textSecondary }]}>
@@ -398,6 +440,27 @@ const styles = StyleSheet.create({
   },
   categoryLabel: {
     fontWeight: "500",
+  },
+  tagsContainer: {
+    gap: Spacing.md,
+  },
+  tagGroup: {
+    gap: Spacing.xs,
+  },
+  tagGroupLabel: {
+    textTransform: "capitalize",
+    fontWeight: "600",
+  },
+  tagRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: Spacing.sm,
+  },
+  tagChip: {
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: BorderRadius.full,
+    borderWidth: 1,
   },
   ctaHeader: {
     flexDirection: "row",

@@ -34,12 +34,17 @@ export default function CreateEventScreen() {
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [address, setAddress] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [startDate, setStartDate] = useState("");
   const [startTime, setStartTime] = useState("");
   const [endDate, setEndDate] = useState("");
   const [endTime, setEndTime] = useState("");
+
+  const { data: eventTagsData } = useQuery<Record<string, { id: number; name: string; group: string }[]>>({
+    queryKey: ["/api/event-tags"],
+  });
 
   const isBusiness = user?.accountType === "business";
   const eventRegionId = isBusiness ? user?.registeredRegionId : selectedRegion?.id;
@@ -83,6 +88,7 @@ export default function CreateEventScreen() {
       const response = await apiRequest("POST", "/api/events", {
         title,
         description,
+        tags: selectedTag || undefined,
         address,
         imageUrl: imageUrl || undefined,
         regionId: eventRegionId,
@@ -169,6 +175,43 @@ export default function CreateEventScreen() {
             textAlignVertical="top"
           />
         </View>
+
+        {eventTagsData ? (
+          <View style={styles.inputGroup}>
+            <ThemedText type="caption" style={[styles.label, { color: theme.textSecondary }]}>
+              Event Type
+            </ThemedText>
+            <View style={styles.tagsContainer}>
+              {Object.entries(eventTagsData).map(([group, tags]) => (
+                <View key={group} style={styles.tagGroup}>
+                  <ThemedText type="caption" style={[styles.tagGroupLabel, { color: theme.textSecondary }]}>
+                    {group}
+                  </ThemedText>
+                  <View style={styles.tagRow}>
+                    {tags.map((tag) => (
+                      <Pressable
+                        key={tag.id}
+                        onPress={() => setSelectedTag(selectedTag === tag.name ? null : tag.name)}
+                        style={[
+                          styles.tagChip,
+                          { backgroundColor: theme.backgroundDefault, borderColor: theme.border },
+                          selectedTag === tag.name && { borderColor: Colors.light.forest, backgroundColor: Colors.light.forest + "15" },
+                        ]}
+                      >
+                        <ThemedText
+                          type="caption"
+                          style={{ color: selectedTag === tag.name ? Colors.light.forest : theme.text }}
+                        >
+                          {tag.name}
+                        </ThemedText>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : null}
 
         <View style={styles.inputGroup}>
           <ThemedText type="caption" style={[styles.label, { color: theme.textSecondary }]}>
@@ -366,6 +409,27 @@ const styles = StyleSheet.create({
   },
   hint: {
     fontSize: 12,
+  },
+  tagsContainer: {
+    gap: Spacing.md,
+  },
+  tagGroup: {
+    gap: Spacing.xs,
+  },
+  tagGroupLabel: {
+    textTransform: "capitalize",
+    fontWeight: "600",
+  },
+  tagRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: Spacing.sm,
+  },
+  tagChip: {
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: BorderRadius.full,
+    borderWidth: 1,
   },
   dateRow: {
     flexDirection: "row",
