@@ -31,6 +31,7 @@ export const listings = pgTable("listings", {
   title: text("title").notNull(),
   description: text("description"),
   category: text("category").notNull(),
+  tags: text("tags"),
   regionId: integer("region_id").notNull().references(() => regions.id),
   userId: varchar("user_id").references(() => users.id),
   imageUrl: text("image_url"),
@@ -43,6 +44,13 @@ export const listings = pgTable("listings", {
   isVerified: boolean("is_verified").default(false),
   isFeatured: boolean("is_featured").default(false),
   viewCount: integer("view_count").default(0),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+
+export const businessTags = pgTable("business_tags", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  group: text("group").notNull(),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 
@@ -222,3 +230,4 @@ export type Follow = typeof follows.$inferSelect;
 export type InsertFollow = z.infer<typeof insertFollowSchema>;
 export type Itinerary = typeof itineraries.$inferSelect;
 export type InsertItinerary = z.infer<typeof insertItinerarySchema>;
+export type BusinessTag = typeof businessTags.$inferSelect;
