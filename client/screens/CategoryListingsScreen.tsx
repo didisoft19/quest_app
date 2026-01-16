@@ -6,6 +6,7 @@ import {
   Pressable,
   RefreshControl,
   Dimensions,
+  TextInput,
 } from "react-native";
 import { useRoute, useNavigation, RouteProp } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -49,6 +50,7 @@ export default function CategoryListingsScreen() {
   const category = route.params?.category || "tourism";
   const [activeFilter, setActiveFilter] = useState<SortOption>("recent");
   const [refreshing, setRefreshing] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const getCategoryTitle = () => {
     switch (category) {
@@ -88,9 +90,22 @@ export default function CategoryListingsScreen() {
     queryKey: [apiUrl],
   });
 
-  const sortedListings = useMemo(() => {
+  const filteredAndSortedListings = useMemo(() => {
     const listings = data?.listings || [];
-    const sorted = [...listings];
+    
+    // Filter by search query
+    const filtered = searchQuery.trim()
+      ? listings.filter((item: any) => {
+          const query = searchQuery.toLowerCase();
+          const title = (item.title || "").toLowerCase();
+          const description = (item.description || "").toLowerCase();
+          const address = (item.address || "").toLowerCase();
+          return title.includes(query) || description.includes(query) || address.includes(query);
+        })
+      : listings;
+    
+    // Sort filtered results
+    const sorted = [...filtered];
     switch (activeFilter) {
       case "popular":
         return sorted.sort((a, b) => (b.viewCount || 0) - (a.viewCount || 0));
@@ -104,7 +119,7 @@ export default function CategoryListingsScreen() {
             new Date(a.createdAt || 0).getTime()
         );
     }
-  }, [data, activeFilter]);
+  }, [data, activeFilter, searchQuery]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -167,6 +182,19 @@ export default function CategoryListingsScreen() {
     </View>
   );
 
+  const getSearchPlaceholder = () => {
+    switch (category) {
+      case "tourism":
+        return "Search attractions...";
+      case "business":
+        return "Search businesses...";
+      case "event":
+        return "Search events...";
+      default:
+        return "Search...";
+    }
+  };
+
   const renderHeader = () => (
     <View style={styles.headerContent}>
       <LinearGradient
@@ -184,9 +212,30 @@ export default function CategoryListingsScreen() {
             : "Discover across Nigeria"}
         </ThemedText>
         <ThemedText type="caption" style={styles.resultCount}>
-          {sortedListings.length} {sortedListings.length === 1 ? "result" : "results"}
+          {filteredAndSortedListings.length} {filteredAndSortedListings.length === 1 ? "result" : "results"}
+          {searchQuery.trim() ? ` for "${searchQuery}"` : ""}
         </ThemedText>
       </LinearGradient>
+
+      <View style={[styles.searchContainer, { backgroundColor: theme.backgroundDefault, borderColor: theme.border }]}>
+        <Feather name="search" size={18} color={theme.textSecondary} />
+        <TextInput
+          style={[styles.searchInput, { color: theme.text }]}
+          placeholder={getSearchPlaceholder()}
+          placeholderTextColor={theme.textSecondary}
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="search"
+          testID="search-input"
+        />
+        {searchQuery.length > 0 ? (
+          <Pressable onPress={() => setSearchQuery("")} hitSlop={8}>
+            <Feather name="x-circle" size={18} color={theme.textSecondary} />
+          </Pressable>
+        ) : null}
+      </View>
 
       <View style={styles.filterRow}>
         {filterOptions.map(renderFilterChip)}
@@ -222,7 +271,7 @@ export default function CategoryListingsScreen() {
   return (
     <ThemedView style={styles.container}>
       <FlatList
-        data={sortedListings}
+        data={filteredAndSortedListings}
         keyExtractor={(item) => item.id.toString()}
         numColumns={2}
         contentContainerStyle={[
@@ -275,6 +324,21 @@ const styles = StyleSheet.create({
   },
   resultCount: {
     color: "rgba(255,255,255,0.7)",
+  },
+  searchContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: BorderRadius.lg,
+    borderWidth: 1,
+    marginBottom: Spacing.md,
+    gap: Spacing.sm,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 16,
+    paddingVertical: Spacing.xs,
   },
   filterRow: {
     flexDirection: "row",
