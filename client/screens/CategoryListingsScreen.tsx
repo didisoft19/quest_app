@@ -7,6 +7,7 @@ import {
   RefreshControl,
   Dimensions,
   TextInput,
+  ScrollView,
 } from "react-native";
 import { useRoute, useNavigation, RouteProp } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -52,6 +53,12 @@ export default function CategoryListingsScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeSearch, setActiveSearch] = useState("");
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
+
+  const { data: tagsData } = useQuery<Record<string, { id: number; name: string; group: string }[]>>({
+    queryKey: ["/api/business-tags"],
+    enabled: category === "business",
+  });
 
   const handleSearch = () => {
     setActiveSearch(searchQuery.trim());
@@ -93,8 +100,11 @@ export default function CategoryListingsScreen() {
     if (selectedRegion?.id) {
       url += `&regionId=${selectedRegion.id}`;
     }
+    if (selectedTag) {
+      url += `&tag=${encodeURIComponent(selectedTag)}`;
+    }
     return url;
-  }, [category, selectedRegion?.id]);
+  }, [category, selectedRegion?.id, selectedTag]);
 
   const { data, isLoading, refetch } = useQuery<{ listings: any[]; pagination: any }>({
     queryKey: [apiUrl],
@@ -205,6 +215,19 @@ export default function CategoryListingsScreen() {
     }
   };
 
+  const allTags = useMemo(() => {
+    if (!tagsData) return [];
+    return Object.values(tagsData).flat();
+  }, [tagsData]);
+
+  const handleTagPress = (tagName: string) => {
+    if (selectedTag === tagName) {
+      setSelectedTag(null);
+    } else {
+      setSelectedTag(tagName);
+    }
+  };
+
   const renderHeader = () => (
     <View style={styles.headerContent}>
       <LinearGradient
@@ -224,8 +247,56 @@ export default function CategoryListingsScreen() {
         <ThemedText type="caption" style={styles.resultCount}>
           {filteredAndSortedListings.length} {filteredAndSortedListings.length === 1 ? "result" : "results"}
           {activeSearch ? ` for "${activeSearch}"` : ""}
+          {selectedTag ? ` in "${selectedTag}"` : ""}
         </ThemedText>
       </LinearGradient>
+
+      {category === "business" && allTags.length > 0 ? (
+        <View style={styles.tagSection}>
+          <ThemedText type="caption" style={[styles.tagLabel, { color: theme.textSecondary }]}>
+            Filter by type:
+          </ThemedText>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.tagScrollContent}
+          >
+            {selectedTag ? (
+              <Pressable
+                onPress={() => setSelectedTag(null)}
+                style={[styles.tagChip, styles.tagChipClear]}
+              >
+                <Feather name="x" size={12} color={Colors.light.error} />
+                <ThemedText type="caption" style={{ color: Colors.light.error }}>
+                  Clear
+                </ThemedText>
+              </Pressable>
+            ) : null}
+            {allTags.map((tag) => {
+              const isActive = selectedTag === tag.name;
+              return (
+                <Pressable
+                  key={tag.id}
+                  onPress={() => handleTagPress(tag.name)}
+                  style={[
+                    styles.tagChip,
+                    isActive
+                      ? { backgroundColor: Colors.light.terracotta }
+                      : { backgroundColor: theme.backgroundDefault, borderWidth: 1, borderColor: theme.border },
+                  ]}
+                >
+                  <ThemedText
+                    type="caption"
+                    style={{ color: isActive ? "#FFFFFF" : theme.text }}
+                  >
+                    {tag.name}
+                  </ThemedText>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
+      ) : null}
 
       <View style={styles.filterRow}>
         {filterOptions.map(renderFilterChip)}
@@ -370,6 +441,29 @@ const styles = StyleSheet.create({
   searchButtonText: {
     color: "#FFFFFF",
     fontWeight: "600",
+  },
+  tagSection: {
+    marginBottom: Spacing.md,
+  },
+  tagLabel: {
+    marginBottom: Spacing.sm,
+  },
+  tagScrollContent: {
+    gap: Spacing.sm,
+    paddingRight: Spacing.lg,
+  },
+  tagChip: {
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.md,
+    borderRadius: BorderRadius.full,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.xs,
+  },
+  tagChipClear: {
+    backgroundColor: "rgba(220, 53, 69, 0.1)",
+    borderWidth: 1,
+    borderColor: Colors.light.error,
   },
   filterRow: {
     flexDirection: "row",
