@@ -9,6 +9,7 @@ import NotificationsScreen from "@/screens/NotificationsScreen";
 import AuthScreen from "@/screens/AuthScreen";
 import VirtualTourScreen from "@/screens/VirtualTourScreen";
 import SearchScreen from "@/screens/SearchScreen";
+import CreateListingScreen from "@/screens/CreateListingScreen";
 import { useScreenOptions } from "@/hooks/useScreenOptions";
 
 export type RootStackParamList = {
@@ -89,6 +90,13 @@ export default function RootStackNavigator() {
         options={{
           headerShown: false,
           presentation: "fullScreenModal",
+        }}
+      />
+      <Stack.Screen
+        name="CreateListing"
+        component={CreateListingScreen}
+        options={{
+          headerTitle: "Create Listing",
         }}
       />
     </Stack.Navigator>

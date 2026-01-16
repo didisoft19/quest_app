@@ -31,6 +31,29 @@ import { apiRequest, queryClient } from "@/lib/query-client";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
+type ListingData = {
+  id: number;
+  title: string;
+  description?: string;
+  category: string;
+  tags?: string;
+  regionId: number;
+  imageUrl?: string;
+  galleryUrls?: string;
+  virtualTourUrl?: string;
+  virtualTourId?: string;
+  address?: string;
+  latitude?: string;
+  longitude?: string;
+  ctaButtonText?: string;
+  ctaButtonLink?: string;
+  isVerified?: boolean;
+  isFeatured?: boolean;
+  viewCount?: number;
+  followerCount?: number;
+  createdAt: string;
+};
+
 export default function ListingDetailScreen() {
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
@@ -40,7 +63,7 @@ export default function ListingDetailScreen() {
   const { id, category = "tourism" } = route.params as { id: number; category?: string };
   const { isAuthenticated } = useAuth();
 
-  const { data: listing, isLoading } = useQuery({
+  const { data: listing, isLoading } = useQuery<ListingData>({
     queryKey: ["/api/listings", id],
   });
 
@@ -251,6 +274,17 @@ export default function ListingDetailScreen() {
             </View>
           ) : null}
 
+          {listing.ctaButtonText && listing.ctaButtonLink ? (
+            <Pressable
+              onPress={() => Linking.openURL(listing.ctaButtonLink!)}
+              style={[styles.ctaButton, { backgroundColor: Colors.light.accent }]}
+            >
+              <ThemedText type="body" style={styles.ctaButtonText}>
+                {listing.ctaButtonText}
+              </ThemedText>
+              <Feather name="external-link" size={16} color="#FFFFFF" />
+            </Pressable>
+          ) : null}
 
           {category === "business" && (
             <View style={styles.statsRow}>
@@ -416,6 +450,20 @@ const styles = StyleSheet.create({
   },
   description: {
     lineHeight: 26,
+  },
+  ctaButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.xl,
+    borderRadius: BorderRadius.md,
+    marginBottom: Spacing.xl,
+    gap: Spacing.sm,
+  },
+  ctaButtonText: {
+    color: "#FFFFFF",
+    fontWeight: "600",
   },
   statsRow: {
     flexDirection: "row",

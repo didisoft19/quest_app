@@ -41,6 +41,8 @@ export const listings = pgTable("listings", {
   address: text("address"),
   latitude: text("latitude"),
   longitude: text("longitude"),
+  ctaButtonText: text("cta_button_text"),
+  ctaButtonLink: text("cta_button_link"),
   isVerified: boolean("is_verified").default(false),
   isFeatured: boolean("is_featured").default(false),
   viewCount: integer("view_count").default(0),
