@@ -280,8 +280,8 @@ export default function DiscoverScreen() {
       />
 
       <FloatingActionButton
-        icon="compass"
-        onPress={() => (navigation as any).navigate("AITab")}
+        icon="plus"
+        onPress={() => (navigation as any).navigate("CreateListing")}
         bottom={tabBarHeight + 20}
       />
     </View>
