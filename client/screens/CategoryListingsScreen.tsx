@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import {
   View,
   StyleSheet,
@@ -51,15 +51,16 @@ export default function CategoryListingsScreen() {
   const [activeFilter, setActiveFilter] = useState<SortOption>("recent");
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [activeSearch, setActiveSearch] = useState("");
 
-  // Debounce search input - wait 400ms after user stops typing
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(searchQuery);
-    }, 400);
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
+  const handleSearch = () => {
+    setActiveSearch(searchQuery.trim());
+  };
+
+  const handleClearSearch = () => {
+    setSearchQuery("");
+    setActiveSearch("");
+  };
 
   const getCategoryTitle = () => {
     switch (category) {
@@ -102,10 +103,10 @@ export default function CategoryListingsScreen() {
   const filteredAndSortedListings = useMemo(() => {
     const listings = data?.listings || [];
     
-    // Filter by debounced search query
-    const filtered = debouncedSearch.trim()
+    // Filter by active search query (only when user submits search)
+    const filtered = activeSearch
       ? listings.filter((item: any) => {
-          const query = debouncedSearch.toLowerCase();
+          const query = activeSearch.toLowerCase();
           const title = (item.title || "").toLowerCase();
           const description = (item.description || "").toLowerCase();
           const address = (item.address || "").toLowerCase();
@@ -128,7 +129,7 @@ export default function CategoryListingsScreen() {
             new Date(a.createdAt || 0).getTime()
         );
     }
-  }, [data, activeFilter, debouncedSearch]);
+  }, [data, activeFilter, activeSearch]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -222,7 +223,7 @@ export default function CategoryListingsScreen() {
         </ThemedText>
         <ThemedText type="caption" style={styles.resultCount}>
           {filteredAndSortedListings.length} {filteredAndSortedListings.length === 1 ? "result" : "results"}
-          {debouncedSearch.trim() ? ` for "${debouncedSearch}"` : ""}
+          {activeSearch ? ` for "${activeSearch}"` : ""}
         </ThemedText>
       </LinearGradient>
 
@@ -237,13 +238,20 @@ export default function CategoryListingsScreen() {
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="search"
+          onSubmitEditing={handleSearch}
           testID="search-input"
         />
         {searchQuery.length > 0 ? (
-          <Pressable onPress={() => setSearchQuery("")} hitSlop={8}>
+          <Pressable onPress={handleClearSearch} hitSlop={8}>
             <Feather name="x-circle" size={18} color={theme.textSecondary} />
           </Pressable>
         ) : null}
+        <Pressable
+          onPress={handleSearch}
+          style={[styles.searchButton, { backgroundColor: Colors.light.forest }]}
+        >
+          <ThemedText type="caption" style={styles.searchButtonText}>Search</ThemedText>
+        </Pressable>
       </View>
 
       <View style={styles.filterRow}>
@@ -348,6 +356,16 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 16,
     paddingVertical: Spacing.xs,
+  },
+  searchButton: {
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: BorderRadius.md,
+    marginLeft: Spacing.xs,
+  },
+  searchButtonText: {
+    color: "#FFFFFF",
+    fontWeight: "600",
   },
   filterRow: {
     flexDirection: "row",
