@@ -1,8 +1,6 @@
 import React from "react";
-import { View, Pressable, StyleSheet } from "react-native";
+import { View, Pressable, StyleSheet, Text } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import { ThemedText } from "@/components/ThemedText";
-import { useTheme } from "@/hooks/useTheme";
 import { Spacing, BorderRadius, Colors, Shadows } from "@/constants/theme";
 
 interface LocationMapProps {
@@ -14,24 +12,22 @@ interface LocationMapProps {
 }
 
 export function LocationMap({ onGetDirections }: LocationMapProps) {
-  const { theme } = useTheme();
-
   return (
     <View style={styles.mapContainer}>
-      <View style={[styles.map, styles.mapPlaceholder, { backgroundColor: theme.backgroundSecondary }]}>
-        <Feather name="map" size={32} color={theme.textSecondary} />
-        <ThemedText type="caption" style={{ color: theme.textSecondary, marginTop: Spacing.sm }}>
+      <View style={[styles.map, styles.mapPlaceholder]}>
+        <Feather name="map" size={32} color="#888" />
+        <Text style={styles.placeholderText}>
           Map available in Expo Go
-        </ThemedText>
+        </Text>
       </View>
       <Pressable
         onPress={onGetDirections}
         style={[styles.directionsButton, { backgroundColor: Colors.light.link }]}
       >
         <Feather name="navigation" size={18} color="#fff" />
-        <ThemedText type="body" style={{ color: "#fff", fontWeight: "600" }}>
+        <Text style={styles.buttonText}>
           Get Directions
-        </ThemedText>
+        </Text>
       </Pressable>
     </View>
   );
@@ -50,6 +46,12 @@ const styles = StyleSheet.create({
   mapPlaceholder: {
     alignItems: "center",
     justifyContent: "center",
+    backgroundColor: "#f0f0f0",
+  },
+  placeholderText: {
+    color: "#888",
+    fontSize: 12,
+    marginTop: Spacing.sm,
   },
   directionsButton: {
     flexDirection: "row",
@@ -57,5 +59,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: Spacing.sm,
     paddingVertical: Spacing.md,
+  },
+  buttonText: {
+    color: "#fff",
+    fontWeight: "600",
+    fontSize: 16,
   },
 });
