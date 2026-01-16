@@ -308,7 +308,10 @@ export default function ProfileScreen() {
                     regionName: itinerary.regionName,
                     createdAt: itinerary.createdAt,
                   })}
-                  style={styles.viewButton}
+                  style={({ pressed }) => [
+                    styles.viewButton,
+                    pressed && { opacity: 0.7 }
+                  ]}
                 >
                   <ThemedText type="caption" style={{ color: Colors.light.link }}>
                     View Details
@@ -649,7 +652,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: Spacing.xs,
     marginTop: Spacing.sm,
-    paddingVertical: Spacing.xs,
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.sm,
+    marginHorizontal: -Spacing.sm,
+    borderRadius: BorderRadius.sm,
   },
   deleteButton: {
     padding: Spacing.xs,
