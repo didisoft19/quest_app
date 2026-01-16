@@ -37,7 +37,7 @@ export default function ListingDetailScreen() {
   const { theme } = useTheme();
   const navigation = useNavigation();
   const route = useRoute();
-  const { id, category } = route.params as { id: number; category: string };
+  const { id, category = "tourism" } = route.params as { id: number; category?: string };
   const { isAuthenticated } = useAuth();
 
   const { data: listing, isLoading } = useQuery({

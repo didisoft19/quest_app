@@ -141,7 +141,7 @@ export default function CategoryListingsScreen() {
     if (category === "event") {
       (navigation as any).navigate("EventDetail", { id: item.id });
     } else {
-      (navigation as any).navigate("ListingDetail", { id: item.id });
+      (navigation as any).navigate("ListingDetail", { id: item.id, category });
     }
   };
 
