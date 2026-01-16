@@ -1,13 +1,8 @@
-import React from "react";
+import React, { useState } from "react";
 import { View, StyleSheet, Pressable, Platform } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-} from "react-native-reanimated";
 
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
@@ -30,8 +25,6 @@ const categories: Category[] = [
   { id: "event", name: "Events", icon: "gift", color: Colors.light.sage },
 ];
 
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-
 function CategoryItem({
   category,
   onPress,
@@ -40,18 +33,14 @@ function CategoryItem({
   onPress?: () => void;
 }) {
   const { theme } = useTheme();
-  const scale = useSharedValue(1);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
+  const [isPressed, setIsPressed] = useState(false);
 
   const handlePressIn = () => {
-    scale.value = withSpring(0.95, { damping: 15, stiffness: 150 });
+    setIsPressed(true);
   };
 
   const handlePressOut = () => {
-    scale.value = withSpring(1, { damping: 15, stiffness: 150 });
+    setIsPressed(false);
   };
 
   const handlePress = () => {
@@ -75,11 +64,15 @@ function CategoryItem({
   };
 
   return (
-    <AnimatedPressable
+    <Pressable
       onPress={handlePress}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
-      style={[styles.categoryItem, Shadows.card, animatedStyle]}
+      style={[
+        styles.categoryItem,
+        Shadows.card,
+        { transform: [{ scale: isPressed ? 0.95 : 1 }] },
+      ]}
     >
       <LinearGradient
         colors={getGradient()}
@@ -94,7 +87,7 @@ function CategoryItem({
           {category.name}
         </ThemedText>
       </LinearGradient>
-    </AnimatedPressable>
+    </Pressable>
   );
 }
 
