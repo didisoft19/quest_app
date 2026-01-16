@@ -86,6 +86,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.json(cached);
       }
       
+      // Handle events category separately - query events table
+      if (category === 'event') {
+        const events = await storage.getEvents(regionId);
+        const startIndex = (page - 1) * limit;
+        const paginatedEvents = events.slice(startIndex, startIndex + limit);
+        
+        const data = {
+          listings: paginatedEvents,
+          pagination: {
+            page,
+            limit,
+            total: events.length,
+            totalPages: Math.ceil(events.length / limit),
+            hasMore: startIndex + limit < events.length,
+          }
+        };
+        
+        cache.set(cacheKey, data, CACHE_TTL.LISTINGS);
+        return res.json(data);
+      }
+      
       const listings = await storage.getListings(regionId, category);
       const startIndex = (page - 1) * limit;
       const paginatedListings = listings.slice(startIndex, startIndex + limit);
