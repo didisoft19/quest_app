@@ -7,6 +7,7 @@ import {
   Dimensions,
   Share,
   Linking,
+  Platform,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
@@ -16,6 +17,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import * as WebBrowser from "expo-web-browser";
+import MapView, { Marker } from "react-native-maps";
 
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
@@ -245,6 +247,50 @@ export default function ListingDetailScreen() {
             </View>
           ) : null}
 
+          {listing.latitude && listing.longitude ? (
+            <View style={styles.section}>
+              <ThemedText type="h3" style={styles.sectionTitle}>
+                Location
+              </ThemedText>
+              <View style={styles.mapContainer}>
+                <MapView
+                  style={styles.map}
+                  initialRegion={{
+                    latitude: parseFloat(listing.latitude),
+                    longitude: parseFloat(listing.longitude),
+                    latitudeDelta: 0.01,
+                    longitudeDelta: 0.01,
+                  }}
+                  scrollEnabled={false}
+                  zoomEnabled={false}
+                  pitchEnabled={false}
+                  rotateEnabled={false}
+                >
+                  <Marker
+                    coordinate={{
+                      latitude: parseFloat(listing.latitude),
+                      longitude: parseFloat(listing.longitude),
+                    }}
+                    title={listing.title}
+                    description={listing.address || undefined}
+                  />
+                </MapView>
+                <Pressable
+                  onPress={handleDirections}
+                  style={[
+                    styles.directionsButton,
+                    { backgroundColor: Colors.light.link },
+                  ]}
+                >
+                  <Feather name="navigation" size={18} color="#fff" />
+                  <ThemedText type="body" style={{ color: "#fff", fontWeight: "600" }}>
+                    Get Directions
+                  </ThemedText>
+                </Pressable>
+              </View>
+            </View>
+          ) : null}
+
           {category === "business" && (
             <View style={styles.statsRow}>
               <View style={styles.statItem}>
@@ -440,5 +486,21 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.md,
     alignItems: "center",
     justifyContent: "center",
+  },
+  mapContainer: {
+    borderRadius: BorderRadius.md,
+    overflow: "hidden",
+    ...Shadows.card,
+  },
+  map: {
+    width: "100%",
+    height: 180,
+  },
+  directionsButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: Spacing.sm,
+    paddingVertical: Spacing.md,
   },
 });
