@@ -405,20 +405,39 @@ export default function ProfileScreen() {
         <Feather name="chevron-right" size={20} color={theme.textSecondary} />
       </Pressable>
 
-      {user?.accountType === "business" ? (
-        <Pressable
-          onPress={() => (navigation as any).navigate("CreateListing")}
-          style={[
-            styles.settingsItem,
-            { backgroundColor: theme.backgroundDefault },
-          ]}
-        >
-          <Feather name="plus-circle" size={20} color={Colors.light.accent} />
-          <ThemedText type="body" style={{ flex: 1 }}>
-            Create Listing
+      {(user?.accountType === "business" || user?.accountType === "admin") ? (
+        <>
+          <View style={[styles.adminDivider, { backgroundColor: theme.border }]} />
+          <ThemedText type="caption" style={[styles.adminLabel, { color: Colors.light.forest }]}>
+            Content Creation
           </ThemedText>
-          <Feather name="chevron-right" size={20} color={theme.textSecondary} />
-        </Pressable>
+          <Pressable
+            onPress={() => (navigation as any).navigate("CreateListing")}
+            style={[
+              styles.settingsItem,
+              { backgroundColor: Colors.light.forest + "10" },
+            ]}
+          >
+            <Feather name="plus-circle" size={20} color={Colors.light.forest} />
+            <ThemedText type="body" style={{ flex: 1 }}>
+              Create Listing
+            </ThemedText>
+            <Feather name="chevron-right" size={20} color={theme.textSecondary} />
+          </Pressable>
+          <Pressable
+            onPress={() => (navigation as any).navigate("CreateEvent")}
+            style={[
+              styles.settingsItem,
+              { backgroundColor: Colors.light.forest + "10" },
+            ]}
+          >
+            <Feather name="calendar" size={20} color={Colors.light.forest} />
+            <ThemedText type="body" style={{ flex: 1 }}>
+              Create Event
+            </ThemedText>
+            <Feather name="chevron-right" size={20} color={theme.textSecondary} />
+          </Pressable>
+        </>
       ) : null}
 
       {user?.accountType === "admin" ? (

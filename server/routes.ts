@@ -4,6 +4,7 @@ import { GoogleGenAI } from "@google/genai";
 import { storage } from "./storage";
 import { cache, getCacheKey, CACHE_TTL } from "./cache";
 import { aiRateLimiter, weatherRateLimiter, getClientIdentifier } from "./rate-limiter";
+import { hasPermission, Permissions, UserRole } from "../shared/permissions";
 
 const ai = new GoogleGenAI({
   apiKey: process.env.AI_INTEGRATIONS_GEMINI_API_KEY,
@@ -268,6 +269,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/listings", async (req, res) => {
     try {
+      const { userId, regionId } = req.body;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(401).json({ error: "User not found" });
+      }
+
+      const userRole = (user.accountType || 'guest') as UserRole;
+      if (!hasPermission(userRole, Permissions.CREATE_LISTING)) {
+        return res.status(403).json({ error: "You don't have permission to create listings" });
+      }
+
+      if (userRole === 'business' && user.registeredRegionId && user.registeredRegionId !== regionId) {
+        return res.status(403).json({ error: "Business accounts can only create listings in their registered region" });
+      }
+
       const listing = await storage.createListing(req.body);
       cache.invalidatePattern('listings');
       cache.invalidatePattern('discover');
@@ -275,6 +296,88 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error creating listing:", error);
       res.status(500).json({ error: "Failed to create listing" });
+    }
+  });
+
+  app.put("/api/listings/:id", async (req, res) => {
+    try {
+      const listingId = parseInt(req.params.id);
+      const { userId, ...updates } = req.body;
+
+      if (!userId) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const listing = await storage.getListing(listingId);
+      if (!listing) {
+        return res.status(404).json({ error: "Listing not found" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(401).json({ error: "User not found" });
+      }
+
+      const userRole = (user.accountType || 'guest') as UserRole;
+      const isOwner = listing.userId === userId;
+      const isAdmin = userRole === 'admin';
+
+      if (!isOwner && !isAdmin) {
+        return res.status(403).json({ error: "You can only edit your own listings" });
+      }
+
+      if (!hasPermission(userRole, Permissions.EDIT_OWN_LISTING)) {
+        return res.status(403).json({ error: "You don't have permission to edit listings" });
+      }
+
+      const updatedListing = await storage.updateListing(listingId, updates);
+      cache.invalidatePattern('listings');
+      cache.invalidatePattern('discover');
+      res.json(updatedListing);
+    } catch (error) {
+      console.error("Error updating listing:", error);
+      res.status(500).json({ error: "Failed to update listing" });
+    }
+  });
+
+  app.delete("/api/listings/:id", async (req, res) => {
+    try {
+      const listingId = parseInt(req.params.id);
+      const { userId } = req.body;
+
+      if (!userId) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const listing = await storage.getListing(listingId);
+      if (!listing) {
+        return res.status(404).json({ error: "Listing not found" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(401).json({ error: "User not found" });
+      }
+
+      const userRole = (user.accountType || 'guest') as UserRole;
+      const isOwner = listing.userId === userId;
+      const isAdmin = userRole === 'admin';
+
+      if (!isOwner && !isAdmin) {
+        return res.status(403).json({ error: "You can only delete your own listings" });
+      }
+
+      if (!hasPermission(userRole, Permissions.DELETE_OWN_LISTING)) {
+        return res.status(403).json({ error: "You don't have permission to delete listings" });
+      }
+
+      await storage.deleteListing(listingId);
+      cache.invalidatePattern('listings');
+      cache.invalidatePattern('discover');
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting listing:", error);
+      res.status(500).json({ error: "Failed to delete listing" });
     }
   });
 
@@ -357,11 +460,115 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/events", async (req, res) => {
     try {
+      const { organizerId, regionId } = req.body;
+      
+      if (!organizerId) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const user = await storage.getUser(organizerId);
+      if (!user) {
+        return res.status(401).json({ error: "User not found" });
+      }
+
+      const userRole = (user.accountType || 'guest') as UserRole;
+      if (!hasPermission(userRole, Permissions.CREATE_EVENT)) {
+        return res.status(403).json({ error: "You don't have permission to create events" });
+      }
+
+      if (userRole === 'business' && user.registeredRegionId && user.registeredRegionId !== regionId) {
+        return res.status(403).json({ error: "Business accounts can only create events in their registered region" });
+      }
+
       const event = await storage.createEvent(req.body);
+      cache.invalidatePattern('events');
+      cache.invalidatePattern('discover');
       res.status(201).json(event);
     } catch (error) {
       console.error("Error creating event:", error);
       res.status(500).json({ error: "Failed to create event" });
+    }
+  });
+
+  app.put("/api/events/:id", async (req, res) => {
+    try {
+      const eventId = parseInt(req.params.id);
+      const { userId, ...updates } = req.body;
+
+      if (!userId) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const event = await storage.getEvent(eventId);
+      if (!event) {
+        return res.status(404).json({ error: "Event not found" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(401).json({ error: "User not found" });
+      }
+
+      const userRole = (user.accountType || 'guest') as UserRole;
+      const isOwner = event.organizerId === userId;
+      const isAdmin = userRole === 'admin';
+
+      if (!isOwner && !isAdmin) {
+        return res.status(403).json({ error: "You can only edit your own events" });
+      }
+
+      if (!hasPermission(userRole, Permissions.EDIT_OWN_EVENT)) {
+        return res.status(403).json({ error: "You don't have permission to edit events" });
+      }
+
+      const updatedEvent = await storage.updateEvent(eventId, updates);
+      cache.invalidatePattern('events');
+      cache.invalidatePattern('discover');
+      res.json(updatedEvent);
+    } catch (error) {
+      console.error("Error updating event:", error);
+      res.status(500).json({ error: "Failed to update event" });
+    }
+  });
+
+  app.delete("/api/events/:id", async (req, res) => {
+    try {
+      const eventId = parseInt(req.params.id);
+      const { userId } = req.body;
+
+      if (!userId) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const event = await storage.getEvent(eventId);
+      if (!event) {
+        return res.status(404).json({ error: "Event not found" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(401).json({ error: "User not found" });
+      }
+
+      const userRole = (user.accountType || 'guest') as UserRole;
+      const isOwner = event.organizerId === userId;
+      const isAdmin = userRole === 'admin';
+
+      if (!isOwner && !isAdmin) {
+        return res.status(403).json({ error: "You can only delete your own events" });
+      }
+
+      if (!hasPermission(userRole, Permissions.DELETE_OWN_EVENT)) {
+        return res.status(403).json({ error: "You don't have permission to delete events" });
+      }
+
+      await storage.deleteEvent(eventId);
+      cache.invalidatePattern('events');
+      cache.invalidatePattern('discover');
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting event:", error);
+      res.status(500).json({ error: "Failed to delete event" });
     }
   });
 

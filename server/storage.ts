@@ -42,6 +42,8 @@ export interface IStorage {
   getListings(regionId?: number, category?: string): Promise<Listing[]>;
   getListing(id: number): Promise<Listing | undefined>;
   createListing(listing: InsertListing): Promise<Listing>;
+  updateListing(id: number, updates: Partial<InsertListing>): Promise<Listing>;
+  deleteListing(id: number): Promise<void>;
   getFeaturedListings(regionId?: number): Promise<Listing[]>;
   getTrendingListings(regionId?: number): Promise<Listing[]>;
   getRecentBusinesses(regionId?: number): Promise<Listing[]>;
@@ -50,6 +52,8 @@ export interface IStorage {
   getEvents(regionId?: number, dateFilter?: string): Promise<any[]>;
   getEvent(id: number): Promise<Event | undefined>;
   createEvent(event: InsertEvent): Promise<Event>;
+  updateEvent(id: number, updates: Partial<InsertEvent>): Promise<Event>;
+  deleteEvent(id: number): Promise<void>;
   getUpcomingEvents(regionId?: number, limit?: number): Promise<any[]>;
 
   getRsvps(eventId: number): Promise<Rsvp[]>;
@@ -173,6 +177,18 @@ export class DatabaseStorage implements IStorage {
     return created;
   }
 
+  async updateListing(id: number, updates: Partial<InsertListing>): Promise<Listing> {
+    const [updated] = await db.update(listings)
+      .set(updates)
+      .where(eq(listings.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteListing(id: number): Promise<void> {
+    await db.delete(listings).where(eq(listings.id, id));
+  }
+
   async getFeaturedListings(regionId?: number): Promise<Listing[]> {
     if (regionId) {
       return db.select().from(listings)
@@ -283,6 +299,18 @@ export class DatabaseStorage implements IStorage {
   async createEvent(event: InsertEvent): Promise<Event> {
     const [created] = await db.insert(events).values(event).returning();
     return created;
+  }
+
+  async updateEvent(id: number, updates: Partial<InsertEvent>): Promise<Event> {
+    const [updated] = await db.update(events)
+      .set(updates)
+      .where(eq(events.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteEvent(id: number): Promise<void> {
+    await db.delete(events).where(eq(events.id, id));
   }
 
   async getUpcomingEvents(regionId?: number, limit: number = 5): Promise<any[]> {

@@ -10,6 +10,7 @@ import AuthScreen from "@/screens/AuthScreen";
 import VirtualTourScreen from "@/screens/VirtualTourScreen";
 import SearchScreen from "@/screens/SearchScreen";
 import CreateListingScreen from "@/screens/CreateListingScreen";
+import CreateEventScreen from "@/screens/CreateEventScreen";
 import AdminRegionsScreen from "@/screens/AdminRegionsScreen";
 import { useScreenOptions } from "@/hooks/useScreenOptions";
 
@@ -23,6 +24,7 @@ export type RootStackParamList = {
   CategoryListings: { category: string };
   Settings: undefined;
   CreateListing: undefined;
+  CreateEvent: undefined;
   VirtualTour: { tourId: string; title?: string };
   AdminRegions: undefined;
 };
@@ -99,6 +101,13 @@ export default function RootStackNavigator() {
         component={CreateListingScreen}
         options={{
           headerTitle: "Create Listing",
+        }}
+      />
+      <Stack.Screen
+        name="CreateEvent"
+        component={CreateEventScreen}
+        options={{
+          headerTitle: "Create Event",
         }}
       />
       <Stack.Screen
