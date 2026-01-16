@@ -1,5 +1,5 @@
 import React from "react";
-import { View, StyleSheet, Pressable, ScrollView } from "react-native";
+import { View, StyleSheet, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useNavigation } from "@react-navigation/native";
@@ -122,24 +122,23 @@ export default function AdminDashboardScreen() {
 
         <View style={styles.toolsContainer}>
           {adminTools.map((tool) => (
-            <Pressable
+            <Card
               key={tool.id}
+              elevation={1}
+              style={styles.toolCard}
               onPress={() => (navigation as any).navigate(tool.screen)}
-              style={({ pressed }) => [pressed && { opacity: 0.7 }]}
             >
-              <Card elevation={1} style={styles.toolCard}>
-                <View style={[styles.toolIcon, { backgroundColor: tool.color + "20" }]}>
-                  <Feather name={tool.icon as any} size={24} color={tool.color} />
-                </View>
-                <View style={styles.toolInfo}>
-                  <ThemedText type="h4">{tool.title}</ThemedText>
-                  <ThemedText type="caption" style={{ color: theme.textSecondary }}>
-                    {tool.description}
-                  </ThemedText>
-                </View>
-                <Feather name="chevron-right" size={20} color={theme.textSecondary} />
-              </Card>
-            </Pressable>
+              <View style={[styles.toolIcon, { backgroundColor: tool.color + "20" }]}>
+                <Feather name={tool.icon as any} size={24} color={tool.color} />
+              </View>
+              <View style={styles.toolInfo}>
+                <ThemedText type="h4">{tool.title}</ThemedText>
+                <ThemedText type="caption" style={{ color: theme.textSecondary }}>
+                  {tool.description}
+                </ThemedText>
+              </View>
+              <Feather name="chevron-right" size={20} color={theme.textSecondary} />
+            </Card>
           ))}
         </View>
       </ScrollView>
