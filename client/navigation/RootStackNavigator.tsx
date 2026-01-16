@@ -15,6 +15,7 @@ import AdminRegionsScreen from "@/screens/AdminRegionsScreen";
 import AdminDashboardScreen from "@/screens/AdminDashboardScreen";
 import AdminUsersScreen from "@/screens/AdminUsersScreen";
 import AdminContentScreen from "@/screens/AdminContentScreen";
+import BusinessAnalyticsScreen from "@/screens/BusinessAnalyticsScreen";
 import ItineraryDetailScreen from "@/screens/ItineraryDetailScreen";
 import { useScreenOptions } from "@/hooks/useScreenOptions";
 
@@ -35,6 +36,7 @@ export type RootStackParamList = {
   AdminRegions: undefined;
   AdminUsers: undefined;
   AdminContent: undefined;
+  BusinessAnalytics: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -144,6 +146,13 @@ export default function RootStackNavigator() {
         component={AdminContentScreen}
         options={{
           headerTitle: "Manage Content",
+        }}
+      />
+      <Stack.Screen
+        name="BusinessAnalytics"
+        component={BusinessAnalyticsScreen}
+        options={{
+          headerTitle: "Analytics",
         }}
       />
       <Stack.Screen

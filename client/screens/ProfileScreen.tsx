@@ -464,6 +464,19 @@ export default function ProfileScreen() {
             </ThemedText>
             <Feather name="chevron-right" size={20} color={theme.textSecondary} />
           </Pressable>
+          <Pressable
+            onPress={() => (navigation as any).navigate("BusinessAnalytics")}
+            style={[
+              styles.settingsItem,
+              { backgroundColor: Colors.light.link + "10" },
+            ]}
+          >
+            <Feather name="bar-chart-2" size={20} color={Colors.light.link} />
+            <ThemedText type="body" style={{ flex: 1 }}>
+              View Analytics
+            </ThemedText>
+            <Feather name="chevron-right" size={20} color={theme.textSecondary} />
+          </Pressable>
         </>
       ) : null}
 
