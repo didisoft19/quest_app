@@ -330,7 +330,7 @@ export default function CreateEventScreen() {
                   fontSize: 16,
                   borderRadius: 8,
                   border: `1px solid ${theme.border}`,
-                  backgroundColor: theme.background,
+                  backgroundColor: theme.backgroundDefault,
                   color: theme.text,
                   width: "100%",
                   marginBottom: 16,
