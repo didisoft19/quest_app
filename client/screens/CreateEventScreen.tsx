@@ -300,10 +300,11 @@ export default function CreateEventScreen() {
           animationType="fade"
           onRequestClose={() => setShowPicker(false)}
         >
-          <Pressable
-            style={styles.modalOverlay}
-            onPress={() => setShowPicker(false)}
-          >
+          <View style={styles.modalOverlay}>
+            <Pressable
+              style={styles.modalBackdrop}
+              onPress={() => setShowPicker(false)}
+            />
             <View style={[styles.webPickerContainer, { backgroundColor: theme.backgroundDefault }]}>
               <ThemedText type="h4" style={{ marginBottom: Spacing.md }}>
                 Select {pickerMode === "date" ? "Date" : "Time"}
@@ -353,7 +354,7 @@ export default function CreateEventScreen() {
                 </Pressable>
               </View>
             </View>
-          </Pressable>
+          </View>
         </Modal>
       );
     }
@@ -366,10 +367,11 @@ export default function CreateEventScreen() {
           animationType="slide"
           onRequestClose={() => setShowPicker(false)}
         >
-          <Pressable
-            style={styles.modalOverlay}
-            onPress={() => setShowPicker(false)}
-          >
+          <View style={styles.iosModalOverlay}>
+            <Pressable
+              style={styles.modalBackdrop}
+              onPress={() => setShowPicker(false)}
+            />
             <View style={[styles.iosPickerContainer, { backgroundColor: theme.backgroundDefault }]}>
               <View style={styles.pickerHeader}>
                 <Pressable onPress={() => setShowPicker(false)}>
@@ -391,7 +393,7 @@ export default function CreateEventScreen() {
                 minimumDate={activeField.includes("start") ? new Date() : startDate || new Date()}
               />
             </View>
-          </Pressable>
+          </View>
         </Modal>
       );
     }
@@ -741,6 +743,19 @@ const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.5)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  modalBackdrop: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  iosModalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.5)",
     justifyContent: "flex-end",
   },
   iosPickerContainer: {
@@ -757,10 +772,6 @@ const styles = StyleSheet.create({
     borderBottomColor: "rgba(0,0,0,0.1)",
   },
   webPickerContainer: {
-    position: "absolute",
-    top: "50%",
-    left: "50%",
-    transform: [{ translateX: -150 }, { translateY: -100 }],
     width: 300,
     padding: Spacing.lg,
     borderRadius: BorderRadius.lg,
