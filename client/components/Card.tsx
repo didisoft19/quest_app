@@ -1,11 +1,5 @@
-import React from "react";
+import React, { useState } from "react";
 import { StyleSheet, Pressable, ViewStyle } from "react-native";
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  WithSpringConfig,
-} from "react-native-reanimated";
 
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
@@ -19,14 +13,6 @@ interface CardProps {
   onPress?: () => void;
   style?: ViewStyle;
 }
-
-const springConfig: WithSpringConfig = {
-  damping: 15,
-  mass: 0.3,
-  stiffness: 150,
-  overshootClamping: true,
-  energyThreshold: 0.001,
-};
 
 const getBackgroundColorForElevation = (
   elevation: number,
@@ -44,8 +30,6 @@ const getBackgroundColorForElevation = (
   }
 };
 
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-
 export function Card({
   elevation = 1,
   title,
@@ -55,24 +39,20 @@ export function Card({
   style,
 }: CardProps) {
   const { theme } = useTheme();
-  const scale = useSharedValue(1);
+  const [isPressed, setIsPressed] = useState(false);
 
   const cardBackgroundColor = getBackgroundColorForElevation(elevation, theme);
 
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
-
   const handlePressIn = () => {
-    scale.value = withSpring(0.98, springConfig);
+    setIsPressed(true);
   };
 
   const handlePressOut = () => {
-    scale.value = withSpring(1, springConfig);
+    setIsPressed(false);
   };
 
   return (
-    <AnimatedPressable
+    <Pressable
       onPress={onPress}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
@@ -80,8 +60,8 @@ export function Card({
         styles.card,
         {
           backgroundColor: cardBackgroundColor,
+          transform: [{ scale: isPressed ? 0.98 : 1 }],
         },
-        animatedStyle,
         style,
       ]}
     >
@@ -96,7 +76,7 @@ export function Card({
         </ThemedText>
       ) : null}
       {children}
-    </AnimatedPressable>
+    </Pressable>
   );
 }
 

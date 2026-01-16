@@ -1,13 +1,5 @@
-import React, { useEffect } from "react";
-import { View, StyleSheet, ViewStyle } from "react-native";
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withRepeat,
-  withTiming,
-  interpolate,
-  Easing,
-} from "react-native-reanimated";
+import React, { useEffect, useRef } from "react";
+import { View, StyleSheet, ViewStyle, Animated } from "react-native";
 
 import { useTheme } from "@/hooks/useTheme";
 import { BorderRadius, Spacing } from "@/constants/theme";
@@ -26,19 +18,26 @@ export function SkeletonLoader({
   style,
 }: SkeletonLoaderProps) {
   const { theme } = useTheme();
-  const shimmerValue = useSharedValue(0);
+  const opacity = useRef(new Animated.Value(0.3)).current;
 
   useEffect(() => {
-    shimmerValue.value = withRepeat(
-      withTiming(1, { duration: 1200, easing: Easing.inOut(Easing.ease) }),
-      -1,
-      true
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(opacity, {
+          toValue: 0.6,
+          duration: 600,
+          useNativeDriver: true,
+        }),
+        Animated.timing(opacity, {
+          toValue: 0.3,
+          duration: 600,
+          useNativeDriver: true,
+        }),
+      ])
     );
+    animation.start();
+    return () => animation.stop();
   }, []);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(shimmerValue.value, [0, 0.5, 1], [0.3, 0.6, 0.3]),
-  }));
 
   return (
     <Animated.View
@@ -49,8 +48,8 @@ export function SkeletonLoader({
           height,
           borderRadius,
           backgroundColor: theme.backgroundSecondary,
+          opacity,
         },
-        animatedStyle,
         style,
       ]}
     />

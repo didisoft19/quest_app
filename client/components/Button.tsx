@@ -1,11 +1,5 @@
-import React, { ReactNode } from "react";
+import React, { ReactNode, useState } from "react";
 import { StyleSheet, Pressable, ViewStyle, StyleProp } from "react-native";
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  WithSpringConfig,
-} from "react-native-reanimated";
 
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
@@ -18,16 +12,6 @@ interface ButtonProps {
   disabled?: boolean;
 }
 
-const springConfig: WithSpringConfig = {
-  damping: 15,
-  mass: 0.3,
-  stiffness: 150,
-  overshootClamping: true,
-  energyThreshold: 0.001,
-};
-
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-
 export function Button({
   onPress,
   children,
@@ -35,26 +19,22 @@ export function Button({
   disabled = false,
 }: ButtonProps) {
   const { theme } = useTheme();
-  const scale = useSharedValue(1);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
+  const [isPressed, setIsPressed] = useState(false);
 
   const handlePressIn = () => {
     if (!disabled) {
-      scale.value = withSpring(0.98, springConfig);
+      setIsPressed(true);
     }
   };
 
   const handlePressOut = () => {
     if (!disabled) {
-      scale.value = withSpring(1, springConfig);
+      setIsPressed(false);
     }
   };
 
   return (
-    <AnimatedPressable
+    <Pressable
       onPress={disabled ? undefined : onPress}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
@@ -64,9 +44,9 @@ export function Button({
         {
           backgroundColor: theme.link,
           opacity: disabled ? 0.5 : 1,
+          transform: [{ scale: isPressed ? 0.98 : 1 }],
         },
         style,
-        animatedStyle,
       ]}
     >
       <ThemedText
@@ -75,7 +55,7 @@ export function Button({
       >
         {children}
       </ThemedText>
-    </AnimatedPressable>
+    </Pressable>
   );
 }
 

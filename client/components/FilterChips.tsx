@@ -1,10 +1,5 @@
-import React from "react";
+import React, { useState } from "react";
 import { View, StyleSheet, Pressable, ScrollView } from "react-native";
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-} from "react-native-reanimated";
 
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
@@ -21,8 +16,6 @@ interface FilterChipsProps {
   onSelect: (id: string) => void;
 }
 
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-
 function Chip({
   chip,
   isSelected,
@@ -33,22 +26,18 @@ function Chip({
   onPress: () => void;
 }) {
   const { theme } = useTheme();
-  const scale = useSharedValue(1);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
+  const [isPressed, setIsPressed] = useState(false);
 
   const handlePressIn = () => {
-    scale.value = withSpring(0.95, { damping: 15, stiffness: 150 });
+    setIsPressed(true);
   };
 
   const handlePressOut = () => {
-    scale.value = withSpring(1, { damping: 15, stiffness: 150 });
+    setIsPressed(false);
   };
 
   return (
-    <AnimatedPressable
+    <Pressable
       onPress={onPress}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
@@ -58,8 +47,8 @@ function Chip({
           backgroundColor: isSelected
             ? Colors.light.forest
             : theme.backgroundSecondary,
+          transform: [{ scale: isPressed ? 0.95 : 1 }],
         },
-        animatedStyle,
       ]}
     >
       <ThemedText
@@ -71,7 +60,7 @@ function Chip({
       >
         {chip.label}
       </ThemedText>
-    </AnimatedPressable>
+    </Pressable>
   );
 }
 

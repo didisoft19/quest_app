@@ -1,12 +1,7 @@
-import React from "react";
+import React, { useState } from "react";
 import { View, StyleSheet, Pressable } from "react-native";
 import { Image } from "expo-image";
 import { Feather } from "@expo/vector-icons";
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-} from "react-native-reanimated";
 
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
@@ -24,8 +19,6 @@ interface EventCardProps {
   onPress?: () => void;
 }
 
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-
 export function EventCard({
   title,
   imageUrl,
@@ -37,27 +30,14 @@ export function EventCard({
   onPress,
 }: EventCardProps) {
   const { theme } = useTheme();
-  const scale = useSharedValue(1);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
+  const [isPressed, setIsPressed] = useState(false);
 
   const handlePressIn = () => {
-    scale.value = withSpring(0.98, { damping: 15, stiffness: 150 });
+    setIsPressed(true);
   };
 
   const handlePressOut = () => {
-    scale.value = withSpring(1, { damping: 15, stiffness: 150 });
-  };
-
-  const formatDate = (date: Date) => {
-    const options: Intl.DateTimeFormatOptions = {
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-    };
-    return date.toLocaleDateString("en-US", options);
+    setIsPressed(false);
   };
 
   const formatTime = (date: Date) => {
@@ -68,15 +48,17 @@ export function EventCard({
   };
 
   return (
-    <AnimatedPressable
+    <Pressable
       onPress={onPress}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
       style={[
         styles.container,
-        { backgroundColor: theme.backgroundDefault },
+        { 
+          backgroundColor: theme.backgroundDefault,
+          transform: [{ scale: isPressed ? 0.98 : 1 }],
+        },
         Shadows.card,
-        animatedStyle,
       ]}
     >
       <View style={styles.dateColumn}>
@@ -157,7 +139,7 @@ export function EventCard({
           transition={300}
         />
       ) : null}
-    </AnimatedPressable>
+    </Pressable>
   );
 }
 

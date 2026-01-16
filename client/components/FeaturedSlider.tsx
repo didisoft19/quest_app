@@ -9,15 +9,10 @@ import {
 } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-} from "react-native-reanimated";
 
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
-import { Spacing, BorderRadius, Colors, Shadows, Gradients } from "@/constants/theme";
+import { Spacing, BorderRadius, Colors, Shadows } from "@/constants/theme";
 
 interface FeaturedItem {
   id: number;
@@ -36,8 +31,6 @@ const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const SLIDER_WIDTH = SCREEN_WIDTH - Spacing.lg * 2;
 const SLIDER_HEIGHT = 280;
 
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-
 function SliderItem({
   item,
   onPress,
@@ -46,18 +39,14 @@ function SliderItem({
   onPress?: () => void;
 }) {
   const { theme } = useTheme();
-  const scale = useSharedValue(1);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
+  const [isPressed, setIsPressed] = useState(false);
 
   const handlePressIn = () => {
-    scale.value = withSpring(0.98, { damping: 15, stiffness: 150 });
+    setIsPressed(true);
   };
 
   const handlePressOut = () => {
-    scale.value = withSpring(1, { damping: 15, stiffness: 150 });
+    setIsPressed(false);
   };
 
   const getCategoryColor = () => {
@@ -74,11 +63,14 @@ function SliderItem({
   };
 
   return (
-    <AnimatedPressable
+    <Pressable
       onPress={onPress}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
-      style={[styles.slideContainer, animatedStyle]}
+      style={[
+        styles.slideContainer,
+        { transform: [{ scale: isPressed ? 0.98 : 1 }] },
+      ]}
     >
       {item.imageUrl ? (
         <Image
@@ -116,7 +108,7 @@ function SliderItem({
           </ThemedText>
         ) : null}
       </View>
-    </AnimatedPressable>
+    </Pressable>
   );
 }
 
