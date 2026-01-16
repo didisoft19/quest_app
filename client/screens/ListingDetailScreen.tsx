@@ -67,10 +67,12 @@ export default function ListingDetailScreen() {
     queryKey: ["/api/listings", id],
   });
 
-  const { data: isFollowing } = useQuery({
+  const { data: followStatus } = useQuery<{ isFollowing: boolean }>({
     queryKey: ["/api/listings", id, "following"],
     enabled: isAuthenticated && category === "business",
   });
+
+  const isFollowing = followStatus?.isFollowing;
 
   const followMutation = useMutation({
     mutationFn: async () => {
@@ -97,7 +99,7 @@ export default function ListingDetailScreen() {
   const handleVirtualTour = () => {
     const tourId = listing?.virtualTourId || (listing?.virtualTourUrl ? extractDreemVRCode(listing.virtualTourUrl) : null);
     if (tourId) {
-      (navigation as NativeStackNavigationProp<RootStackParamList>).navigate("VirtualTour", {
+      (navigation as any).navigate("VirtualTour", {
         tourId,
         title: listing?.title,
       });

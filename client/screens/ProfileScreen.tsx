@@ -38,17 +38,17 @@ export default function ProfileScreen() {
 
   const [activeTab, setActiveTab] = useState<ProfileTab>("itineraries");
 
-  const { data: itineraries } = useQuery({
+  const { data: itineraries = [] } = useQuery<any[]>({
     queryKey: ["/api/itineraries"],
     enabled: isAuthenticated,
   });
 
-  const { data: following } = useQuery({
+  const { data: following = [] } = useQuery<any[]>({
     queryKey: ["/api/user/following"],
     enabled: isAuthenticated,
   });
 
-  const { data: rsvps } = useQuery({
+  const { data: rsvps = [] } = useQuery<any[]>({
     queryKey: ["/api/user/rsvps"],
     enabled: isAuthenticated,
   });

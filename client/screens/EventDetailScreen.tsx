@@ -33,6 +33,31 @@ import { apiRequest, queryClient } from "@/lib/query-client";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
+type EventData = {
+  id: number;
+  title: string;
+  description?: string;
+  tags?: string;
+  regionId: number;
+  listingId?: number;
+  organizerId?: string;
+  imageUrl?: string;
+  virtualTourUrl?: string;
+  address?: string;
+  latitude?: string;
+  longitude?: string;
+  startDate: string;
+  endDate?: string;
+  isFeatured?: boolean;
+  rsvpCount?: number;
+  isRsvped?: boolean;
+  createdAt: string;
+};
+
+type RsvpStatus = {
+  isRsvped: boolean;
+};
+
 export default function EventDetailScreen() {
   const insets = useSafeAreaInsets();
   const { theme } = useTheme();
@@ -44,11 +69,11 @@ export default function EventDetailScreen() {
   const [rsvpModalVisible, setRsvpModalVisible] = useState(false);
   const [email, setEmail] = useState(user?.username || "");
 
-  const { data: event, isLoading } = useQuery({
+  const { data: event, isLoading } = useQuery<EventData>({
     queryKey: ["/api/events", id],
   });
 
-  const { data: rsvpStatus } = useQuery({
+  const { data: rsvpStatus } = useQuery<RsvpStatus>({
     queryKey: ["/api/events", id, "rsvp"],
     enabled: isAuthenticated,
   });
@@ -287,7 +312,7 @@ export default function EventDetailScreen() {
               </View>
             ) : null}
 
-            {event.rsvpCount > 0 ? (
+            {(event.rsvpCount || 0) > 0 ? (
               <View style={styles.metaItem}>
                 <View
                   style={[
