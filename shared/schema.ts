@@ -15,6 +15,7 @@ export const users = pgTable("users", {
   avatarUrl: text("avatar_url"),
   accountType: text("account_type").default("individual").notNull(),
   selectedRegionId: integer("selected_region_id"),
+  registeredRegionId: integer("registered_region_id"),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 

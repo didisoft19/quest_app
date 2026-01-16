@@ -1,8 +1,9 @@
 import React, { useState } from "react";
-import { View, StyleSheet, TextInput, Alert, Pressable } from "react-native";
+import { View, StyleSheet, TextInput, Alert, Pressable, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useNavigation, useRoute } from "@react-navigation/native";
+import { useQuery } from "@tanstack/react-query";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 
@@ -13,6 +14,11 @@ import { KeyboardAwareScrollViewCompat } from "@/components/KeyboardAwareScrollV
 import { useTheme } from "@/hooks/useTheme";
 import { useAuth } from "@/context/AuthContext";
 import { Spacing, BorderRadius, Colors } from "@/constants/theme";
+
+type Region = {
+  id: number;
+  name: string;
+};
 
 export default function AuthScreen() {
   const insets = useSafeAreaInsets();
@@ -30,6 +36,12 @@ export default function AuthScreen() {
   const [accountType, setAccountType] = useState<"individual" | "business">("individual");
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [selectedRegion, setSelectedRegion] = useState<Region | null>(null);
+
+  const { data: regions } = useQuery<Region[]>({
+    queryKey: ["/api/regions"],
+    enabled: isRegister && accountType === "business",
+  });
 
   const handleSubmit = async () => {
     if (!username.trim() || !password.trim()) {
@@ -42,11 +54,22 @@ export default function AuthScreen() {
       return;
     }
 
+    if (isRegister && accountType === "business" && !selectedRegion) {
+      Alert.alert("Error", "Please select a region for your business");
+      return;
+    }
+
     setIsLoading(true);
     try {
       let success: boolean;
       if (isRegister) {
-        success = await register(username, password, accountType);
+        success = await register(
+          username,
+          password,
+          accountType,
+          accountType === "business" ? selectedRegion?.id : undefined,
+          accountType === "business" ? selectedRegion?.name : undefined
+        );
       } else {
         success = await login(username, password);
       }
@@ -240,6 +263,71 @@ export default function AuthScreen() {
                   </Pressable>
                 </View>
               </View>
+
+              {accountType === "business" ? (
+                <View style={styles.inputGroup}>
+                  <ThemedText type="small" style={styles.label}>
+                    Business Region *
+                  </ThemedText>
+                  <ThemedText
+                    type="caption"
+                    style={[styles.regionHint, { color: theme.textSecondary }]}
+                  >
+                    Select the Nigerian state where your business operates. You can only create listings in this region.
+                  </ThemedText>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.regionScrollContent}
+                  >
+                    {regions?.map((region) => (
+                      <Pressable
+                        key={region.id}
+                        onPress={() => {
+                          Haptics.selectionAsync();
+                          setSelectedRegion(region);
+                        }}
+                        style={[
+                          styles.regionChip,
+                          {
+                            backgroundColor:
+                              selectedRegion?.id === region.id
+                                ? Colors.light.forest
+                                : theme.backgroundSecondary,
+                            borderColor:
+                              selectedRegion?.id === region.id
+                                ? Colors.light.forest
+                                : theme.border,
+                          },
+                        ]}
+                      >
+                        <Feather
+                          name="map-pin"
+                          size={14}
+                          color={selectedRegion?.id === region.id ? "#fff" : theme.textSecondary}
+                        />
+                        <ThemedText
+                          type="small"
+                          style={{
+                            color: selectedRegion?.id === region.id ? "#fff" : theme.text,
+                            fontWeight: "500",
+                          }}
+                        >
+                          {region.name}
+                        </ThemedText>
+                      </Pressable>
+                    ))}
+                  </ScrollView>
+                  {selectedRegion ? (
+                    <View style={[styles.selectedRegionBanner, { backgroundColor: Colors.light.forest + "15" }]}>
+                      <Feather name="check-circle" size={16} color={Colors.light.forest} />
+                      <ThemedText type="caption" style={{ color: Colors.light.forest }}>
+                        Your business will be registered in {selectedRegion.name}
+                      </ThemedText>
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
             </>
           ) : null}
 
@@ -332,6 +420,31 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     paddingVertical: Spacing.md,
     borderRadius: BorderRadius.sm,
+  },
+  regionHint: {
+    marginBottom: Spacing.md,
+    lineHeight: 20,
+  },
+  regionScrollContent: {
+    gap: Spacing.sm,
+    paddingRight: Spacing.lg,
+  },
+  regionChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.xs,
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.md,
+    borderRadius: BorderRadius.full,
+    borderWidth: 1,
+  },
+  selectedRegionBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+    padding: Spacing.md,
+    borderRadius: BorderRadius.sm,
+    marginTop: Spacing.md,
   },
   submitButton: {
     marginTop: Spacing.md,

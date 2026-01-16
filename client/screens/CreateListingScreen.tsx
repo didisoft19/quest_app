@@ -55,14 +55,21 @@ export default function CreateListingScreen() {
   const [ctaButtonLink, setCtaButtonLink] = useState("");
   const [showCtaSection, setShowCtaSection] = useState(false);
 
+  const isBusiness = user?.accountType === "business";
+  const listingRegionId = isBusiness ? user?.registeredRegionId : selectedRegion?.id;
+  const listingRegionName = isBusiness ? user?.registeredRegionName : selectedRegion?.name;
+
   const { data: tagsData } = useQuery<Record<string, { id: number; name: string; group: string }[]>>({
     queryKey: ["/api/business-tags"],
   });
 
   const createMutation = useMutation({
     mutationFn: async () => {
-      if (!selectedRegion?.id) {
-        throw new Error("Please select a region first");
+      if (!listingRegionId) {
+        throw new Error(isBusiness 
+          ? "Your account is not registered to a region. Please contact support."
+          : "Please select a region first"
+        );
       }
       const response = await apiRequest("POST", "/api/listings", {
         title,
@@ -73,7 +80,7 @@ export default function CreateListingScreen() {
         virtualTourId: virtualTourId || undefined,
         ctaButtonText: ctaButtonText || undefined,
         ctaButtonLink: ctaButtonLink || undefined,
-        regionId: selectedRegion.id,
+        regionId: listingRegionId,
         userId: user?.id,
       });
       return response.json();
@@ -96,8 +103,11 @@ export default function CreateListingScreen() {
       Alert.alert("Error", "Please enter a title");
       return;
     }
-    if (!selectedRegion) {
-      Alert.alert("Error", "Please select a region from the Discover tab first");
+    if (!listingRegionId) {
+      Alert.alert("Error", isBusiness 
+        ? "Your account is not registered to a region"
+        : "Please select a region from the Discover tab first"
+      );
       return;
     }
     if (showCtaSection && ctaButtonText && !ctaButtonLink) {
@@ -304,14 +314,21 @@ export default function CreateListingScreen() {
           </View>
         ) : null}
 
-        <View style={styles.regionInfo}>
-          <Feather name="map-pin" size={16} color={theme.textSecondary} />
-          <ThemedText type="caption" style={{ color: theme.textSecondary }}>
-            This listing will be added to:{" "}
-            <ThemedText type="caption" style={{ color: Colors.light.forest, fontWeight: "600" }}>
-              {selectedRegion?.name || "No region selected"}
+        <View style={[styles.regionInfo, isBusiness && { backgroundColor: Colors.light.forest + "10", borderRadius: BorderRadius.md, padding: Spacing.md }]}>
+          <Feather name="map-pin" size={16} color={isBusiness ? Colors.light.forest : theme.textSecondary} />
+          <View style={{ flex: 1 }}>
+            <ThemedText type="caption" style={{ color: theme.textSecondary }}>
+              {isBusiness ? "Your business region:" : "This listing will be added to:"}
             </ThemedText>
-          </ThemedText>
+            <ThemedText type="body" style={{ color: Colors.light.forest, fontWeight: "600" }}>
+              {listingRegionName || "No region selected"}
+            </ThemedText>
+            {isBusiness ? (
+              <ThemedText type="caption" style={{ color: theme.textSecondary, marginTop: Spacing.xs }}>
+                Business accounts can only create listings in their registered region.
+              </ThemedText>
+            ) : null}
+          </View>
         </View>
 
         <Button

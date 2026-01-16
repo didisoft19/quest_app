@@ -18,6 +18,8 @@ export interface User {
   avatarUrl?: string;
   accountType: UserRole;
   selectedRegionId?: number;
+  registeredRegionId?: number;
+  registeredRegionName?: string;
 }
 
 interface AuthContextType {
@@ -25,7 +27,7 @@ interface AuthContextType {
   isLoading: boolean;
   isAuthenticated: boolean;
   login: (username: string, password: string) => Promise<boolean>;
-  register: (username: string, password: string, accountType?: UserRole) => Promise<boolean>;
+  register: (username: string, password: string, accountType?: UserRole, registeredRegionId?: number, registeredRegionName?: string) => Promise<boolean>;
   logout: () => Promise<void>;
   updateUser: (updates: Partial<User>) => void;
   can: (permission: Permission) => boolean;
@@ -81,7 +83,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const register = async (
     username: string,
     password: string,
-    accountType: UserRole = "individual"
+    accountType: UserRole = "individual",
+    registeredRegionId?: number,
+    registeredRegionName?: string
   ): Promise<boolean> => {
     try {
       const newUser: User = {
@@ -89,6 +93,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         username,
         displayName: username,
         accountType,
+        registeredRegionId,
+        registeredRegionName,
       };
       setUser(newUser);
       await AsyncStorage.setItem(USER_KEY, JSON.stringify(newUser));
