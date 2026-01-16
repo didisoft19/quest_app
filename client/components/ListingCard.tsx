@@ -1,17 +1,12 @@
-import React from "react";
-import { View, StyleSheet, Pressable, ImageBackground } from "react-native";
+import React, { useState } from "react";
+import { View, StyleSheet, Pressable } from "react-native";
 import { Image } from "expo-image";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-} from "react-native-reanimated";
 
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
-import { Spacing, BorderRadius, Shadows, Colors, Gradients } from "@/constants/theme";
+import { Spacing, BorderRadius, Shadows, Colors } from "@/constants/theme";
 
 interface ListingCardProps {
   id: number;
@@ -25,8 +20,6 @@ interface ListingCardProps {
   size?: "small" | "medium" | "large";
 }
 
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-
 export function ListingCard({
   title,
   category,
@@ -37,19 +30,15 @@ export function ListingCard({
   onPress,
   size = "medium",
 }: ListingCardProps) {
-  const { theme, isDark } = useTheme();
-  const scale = useSharedValue(1);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
+  const { theme } = useTheme();
+  const [isPressed, setIsPressed] = useState(false);
 
   const handlePressIn = () => {
-    scale.value = withSpring(0.97, { damping: 15, stiffness: 150 });
+    setIsPressed(true);
   };
 
   const handlePressOut = () => {
-    scale.value = withSpring(1, { damping: 15, stiffness: 150 });
+    setIsPressed(false);
   };
 
   const sizeStyles = {
@@ -78,7 +67,7 @@ export function ListingCard({
   };
 
   return (
-    <AnimatedPressable
+    <Pressable
       onPress={onPress}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
@@ -87,9 +76,9 @@ export function ListingCard({
         sizeStyles[size],
         {
           backgroundColor: theme.backgroundDefault,
+          transform: [{ scale: isPressed ? 0.97 : 1 }],
         },
         Shadows.card,
-        animatedStyle,
       ]}
     >
       <View style={[styles.imageContainer, { height: imageHeights[size] }]}>
@@ -160,7 +149,7 @@ export function ListingCard({
           </View>
         ) : null}
       </View>
-    </AnimatedPressable>
+    </Pressable>
   );
 }
 
