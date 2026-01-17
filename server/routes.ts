@@ -115,7 +115,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const [featured, trending, upcomingEvents, recentBusinesses] = await Promise.all([
-        storage.getFeaturedListings(), // Featured shows all regions (platform highlights)
+        storage.getFeaturedListings(regionId),
         storage.getTrendingListings(regionId),
         storage.getUpcomingEvents(regionId, 5),
         storage.getRecentBusinesses(regionId),
