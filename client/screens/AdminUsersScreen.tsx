@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import {
   View,
   StyleSheet,
@@ -7,6 +7,7 @@ import {
   Platform,
   Alert,
   Modal,
+  TextInput,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
@@ -45,6 +46,7 @@ export default function AdminUsersScreen() {
   const headerHeight = useHeaderHeight();
   const { theme } = useTheme();
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const { data: users, isLoading } = useQuery<User[]>({
     queryKey: ["/api/admin/users"],
@@ -54,6 +56,17 @@ export default function AdminUsersScreen() {
       return res.json();
     },
   });
+
+  const filteredUsers = useMemo(() => {
+    if (!users) return [];
+    if (!searchQuery.trim()) return users;
+    const query = searchQuery.toLowerCase();
+    return users.filter(user => 
+      user.username.toLowerCase().includes(query) ||
+      (user.displayName?.toLowerCase().includes(query)) ||
+      user.accountType.toLowerCase().includes(query)
+    );
+  }, [users, searchQuery]);
 
   const showAlert = (title: string, message: string) => {
     if (Platform.OS === "web") {
@@ -211,13 +224,30 @@ export default function AdminUsersScreen() {
 
   return (
     <ThemedView style={styles.container}>
+      <View style={[styles.searchContainer, { top: headerHeight + Spacing.sm }]}>
+        <View style={[styles.searchBar, { backgroundColor: theme.backgroundSecondary, borderColor: theme.border }]}>
+          <Feather name="search" size={18} color={theme.textSecondary} />
+          <TextInput
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder="Search users..."
+            placeholderTextColor={theme.textSecondary}
+            style={[styles.searchInput, { color: theme.text }]}
+          />
+          {searchQuery.length > 0 ? (
+            <Pressable onPress={() => setSearchQuery("")}>
+              <Feather name="x" size={18} color={theme.textSecondary} />
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
       <FlatList
-        data={users || []}
+        data={filteredUsers}
         keyExtractor={(item) => item.id}
         renderItem={renderUserItem}
         contentContainerStyle={[
           styles.listContent,
-          { paddingTop: headerHeight + Spacing.lg, paddingBottom: insets.bottom + Spacing.xl },
+          { paddingTop: headerHeight + Spacing.lg + 56, paddingBottom: insets.bottom + Spacing.xl },
         ]}
         ListEmptyComponent={
           <View style={styles.emptyState}>
@@ -237,6 +267,27 @@ export default function AdminUsersScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  searchContainer: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    zIndex: 10,
+    paddingHorizontal: Spacing.lg,
+  },
+  searchBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: BorderRadius.lg,
+    borderWidth: 1,
+    gap: Spacing.sm,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 16,
+    paddingVertical: 4,
   },
   listContent: {
     paddingHorizontal: Spacing.lg,

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import {
   View,
   StyleSheet,
@@ -6,6 +6,7 @@ import {
   FlatList,
   Platform,
   Alert,
+  TextInput,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
@@ -40,6 +41,7 @@ export default function AdminContentScreen() {
   const { theme } = useTheme();
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<ContentType>("listings");
+  const [searchQuery, setSearchQuery] = useState("");
 
   const { data: listings, isLoading: listingsLoading } = useQuery<ContentItem[]>({
     queryKey: ["/api/admin/listings"],
@@ -58,6 +60,18 @@ export default function AdminContentScreen() {
       return res.json();
     },
   });
+
+  const filteredContent = useMemo(() => {
+    const data = activeTab === "listings" ? listings : events;
+    if (!data) return [];
+    if (!searchQuery.trim()) return data;
+    const query = searchQuery.toLowerCase();
+    return data.filter(item => 
+      item.title.toLowerCase().includes(query) ||
+      (item.category?.toLowerCase().includes(query)) ||
+      (item.regionName?.toLowerCase().includes(query))
+    );
+  }, [listings, events, activeTab, searchQuery]);
 
   const showAlert = (title: string, message: string) => {
     if (Platform.OS === "web") {
@@ -268,8 +282,26 @@ export default function AdminContentScreen() {
         </Pressable>
       </View>
 
+      <View style={styles.searchContainer}>
+        <View style={[styles.searchBar, { backgroundColor: theme.backgroundSecondary, borderColor: theme.border }]}>
+          <Feather name="search" size={18} color={theme.textSecondary} />
+          <TextInput
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder={`Search ${activeTab}...`}
+            placeholderTextColor={theme.textSecondary}
+            style={[styles.searchInput, { color: theme.text }]}
+          />
+          {searchQuery.length > 0 ? (
+            <Pressable onPress={() => setSearchQuery("")}>
+              <Feather name="x" size={18} color={theme.textSecondary} />
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+
       <FlatList
-        data={currentData || []}
+        data={filteredContent}
         keyExtractor={(item) => `${activeTab}-${item.id}`}
         renderItem={renderContentItem}
         contentContainerStyle={[
@@ -293,6 +325,24 @@ export default function AdminContentScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  searchContainer: {
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
+  },
+  searchBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: BorderRadius.lg,
+    borderWidth: 1,
+    gap: Spacing.sm,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 16,
+    paddingVertical: 4,
   },
   tabBar: {
     flexDirection: "row",

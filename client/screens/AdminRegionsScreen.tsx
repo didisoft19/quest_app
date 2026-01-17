@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import {
   View,
   StyleSheet,
@@ -34,10 +34,21 @@ export default function AdminRegionsScreen() {
   const [newName, setNewName] = useState("");
   const [newDescription, setNewDescription] = useState("");
   const [newImageUrl, setNewImageUrl] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
 
   const { data: regions, isLoading } = useQuery<Region[]>({
     queryKey: ["/api/admin/regions"],
   });
+
+  const filteredRegions = useMemo(() => {
+    if (!regions) return [];
+    if (!searchQuery.trim()) return regions;
+    const query = searchQuery.toLowerCase();
+    return regions.filter(region => 
+      region.name.toLowerCase().includes(query) ||
+      (region.description?.toLowerCase().includes(query))
+    );
+  }, [regions, searchQuery]);
 
   const createMutation = useMutation({
     mutationFn: async () => {
@@ -353,7 +364,7 @@ export default function AdminRegionsScreen() {
   return (
     <ThemedView style={styles.container}>
       <FlatList
-        data={regions}
+        data={filteredRegions}
         keyExtractor={(item) => item.id.toString()}
         renderItem={renderRegionItem}
         contentContainerStyle={{
@@ -364,6 +375,21 @@ export default function AdminRegionsScreen() {
         ListHeaderComponent={
           <View style={styles.headerSection}>
             <ThemedText type="h2">Manage Regions</ThemedText>
+            <View style={[styles.searchBar, { backgroundColor: theme.backgroundSecondary, borderColor: theme.border }]}>
+              <Feather name="search" size={18} color={theme.textSecondary} />
+              <TextInput
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                placeholder="Search regions..."
+                placeholderTextColor={theme.textSecondary}
+                style={[styles.searchInput, { color: theme.text }]}
+              />
+              {searchQuery.length > 0 ? (
+                <Pressable onPress={() => setSearchQuery("")}>
+                  <Feather name="x" size={18} color={theme.textSecondary} />
+                </Pressable>
+              ) : null}
+            </View>
             <ThemedText type="body" style={{ color: theme.textSecondary, marginTop: Spacing.xs }}>
               Add, edit, or disable Nigerian states
             </ThemedText>
@@ -420,6 +446,21 @@ const styles = StyleSheet.create({
   },
   headerSection: {
     marginBottom: Spacing.xl,
+  },
+  searchBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: BorderRadius.lg,
+    borderWidth: 1,
+    gap: Spacing.sm,
+    marginTop: Spacing.md,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 16,
+    paddingVertical: 4,
   },
   statsRow: {
     flexDirection: "row",
