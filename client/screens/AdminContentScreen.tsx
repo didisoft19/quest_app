@@ -17,6 +17,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Card } from "@/components/Card";
 import { useTheme } from "@/hooks/useTheme";
+import { useAuth } from "@/context/AuthContext";
 import { Spacing, BorderRadius, Colors } from "@/constants/theme";
 import { apiRequest, queryClient, getApiUrl } from "@/lib/query-client";
 
@@ -37,6 +38,7 @@ export default function AdminContentScreen() {
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const { theme } = useTheme();
+  const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<ContentType>("listings");
 
   const { data: listings, isLoading: listingsLoading } = useQuery<ContentItem[]>({
@@ -100,7 +102,7 @@ export default function AdminContentScreen() {
   const deleteMutation = useMutation({
     mutationFn: async ({ id, type }: { id: number; type: ContentType }) => {
       const endpoint = type === "listings" ? `/api/listings/${id}` : `/api/events/${id}`;
-      const response = await apiRequest("DELETE", endpoint, { isAdmin: true });
+      const response = await apiRequest("DELETE", endpoint, { userId: user?.id });
       return response.json();
     },
     onSuccess: (_, { type }) => {
