@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   StyleSheet,
@@ -8,14 +8,16 @@ import {
   Alert,
   Platform,
   Modal,
+  ActivityIndicator,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import DateTimePicker from "@react-native-community/datetimepicker";
+import type { RootStackParamList } from "@/navigation/RootStackNavigator";
 
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
@@ -33,9 +35,13 @@ export default function CreateEventScreen() {
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const navigation = useNavigation();
+  const route = useRoute<RouteProp<RootStackParamList, "CreateEvent">>();
   const { theme } = useTheme();
   const { selectedRegion } = useRegion();
   const { user } = useAuth();
+
+  const eventId = route.params?.eventId;
+  const isEditMode = !!eventId;
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -52,6 +58,44 @@ export default function CreateEventScreen() {
   const [pickerMode, setPickerMode] = useState<PickerMode>("date");
   const [activeField, setActiveField] = useState<PickerField>("startDate");
   const [tempDate, setTempDate] = useState(new Date());
+
+  const { data: existingEvent, isLoading: isLoadingEvent } = useQuery({
+    queryKey: ["/api/events", eventId],
+    queryFn: async () => {
+      const response = await fetch(`${process.env.EXPO_PUBLIC_DOMAIN ? `https://${process.env.EXPO_PUBLIC_DOMAIN}` : ''}/api/events/${eventId}`);
+      return response.json();
+    },
+    enabled: isEditMode,
+  });
+
+  useEffect(() => {
+    if (existingEvent && isEditMode) {
+      setTitle(existingEvent.title || "");
+      setDescription(existingEvent.description || "");
+      setSelectedTag(existingEvent.tags || null);
+      setAddress(existingEvent.address || "");
+      setImageUrl(existingEvent.imageUrl || "");
+      if (existingEvent.startDate) {
+        const start = new Date(existingEvent.startDate);
+        setStartDate(start);
+        setStartTime(start);
+      }
+      if (existingEvent.endDate) {
+        const end = new Date(existingEvent.endDate);
+        setEndDate(end);
+        setEndTime(end);
+      }
+      if (existingEvent.listingId) {
+        setSelectedListingId(existingEvent.listingId);
+      }
+    }
+  }, [existingEvent, isEditMode]);
+
+  useEffect(() => {
+    if (isEditMode) {
+      navigation.setOptions({ headerTitle: "Edit Event" });
+    }
+  }, [isEditMode, navigation]);
 
   const { data: eventTagsData } = useQuery<Record<string, { id: number; name: string; group: string }[]>>({
     queryKey: ["/api/event-tags"],
@@ -145,9 +189,19 @@ export default function CreateEventScreen() {
     });
   };
 
-  const createMutation = useMutation({
+  const showAlert = (title: string, message: string, onOk?: () => void) => {
+    if (Platform.OS === "web") {
+      window.alert(`${title}: ${message}`);
+      if (onOk) onOk();
+    } else {
+      Alert.alert(title, message, onOk ? [{ text: "OK", onPress: onOk }] : undefined);
+    }
+  };
+
+  const saveMutation = useMutation({
     mutationFn: async () => {
-      if (!eventRegionId) {
+      const regionId = isEditMode ? existingEvent?.regionId : eventRegionId;
+      if (!regionId && !isEditMode) {
         throw new Error(isBusiness 
           ? "Your account is not registered to a region. Please contact support."
           : "Please select a region first"
@@ -172,71 +226,56 @@ export default function CreateEventScreen() {
         }
       }
 
-      const response = await apiRequest("POST", "/api/events", {
+      const payload = {
         title,
         description,
         tags: selectedTag || undefined,
         address,
         imageUrl: imageUrl || undefined,
-        regionId: eventRegionId,
+        regionId: regionId,
         organizerId: user?.id,
         listingId: selectedListingId || undefined,
         startDate: startDateTime.toISOString(),
         endDate: endDateTime?.toISOString() || undefined,
-      });
-      return response.json();
+      };
+
+      if (isEditMode) {
+        const response = await apiRequest("PUT", `/api/events/${eventId}`, payload);
+        return response.json();
+      } else {
+        const response = await apiRequest("POST", "/api/events", payload);
+        return response.json();
+      }
     },
     onSuccess: () => {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       queryClient.invalidateQueries({ queryKey: ["/api/events"] });
       queryClient.invalidateQueries({ queryKey: ["/api/discover"] });
-      if (Platform.OS === "web") {
-        window.alert("Your event has been created!");
-        navigation.goBack();
-      } else {
-        Alert.alert("Success", "Your event has been created!", [
-          { text: "OK", onPress: () => navigation.goBack() },
-        ]);
-      }
+      queryClient.invalidateQueries({ queryKey: ["/api/business/events-stats"] });
+      showAlert("Success", isEditMode ? "Your event has been updated!" : "Your event has been created!", () => navigation.goBack());
     },
     onError: (error: Error) => {
-      if (Platform.OS === "web") {
-        window.alert(error.message || "Failed to create event");
-      } else {
-        Alert.alert("Error", error.message || "Failed to create event");
-      }
+      showAlert("Error", error.message || `Failed to ${isEditMode ? "update" : "create"} event`);
     },
   });
 
   const handleSubmit = () => {
     if (!title.trim()) {
-      if (Platform.OS === "web") {
-        window.alert("Please enter a title");
-      } else {
-        Alert.alert("Error", "Please enter a title");
-      }
+      showAlert("Error", "Please enter a title");
       return;
     }
-    if (!eventRegionId) {
-      const msg = isBusiness 
+    if (!isEditMode && !eventRegionId) {
+      showAlert("Error", isBusiness 
         ? "Your account is not registered to a region"
-        : "Please select a region from the Discover tab first";
-      if (Platform.OS === "web") {
-        window.alert(msg);
-      } else {
-        Alert.alert("Error", msg);
-      }
+        : "Please select a region from the Discover tab first"
+      );
       return;
     }
     if (!startDate) {
-      if (Platform.OS === "web") {
-        window.alert("Please select a start date");
-      } else {
-        Alert.alert("Error", "Please select a start date");
-      }
+      showAlert("Error", "Please select a start date");
       return;
     }
-    createMutation.mutate();
+    saveMutation.mutate();
   };
 
   const userListings = Array.isArray(listings) ? listings.filter((l: any) => l.userId === user?.id) : [];
@@ -412,6 +451,17 @@ export default function CreateEventScreen() {
 
     return null;
   };
+
+  if (isEditMode && isLoadingEvent) {
+    return (
+      <ThemedView style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
+        <ActivityIndicator size="large" color={Colors.light.primary} />
+        <ThemedText type="body" style={{ marginTop: Spacing.md, color: theme.textSecondary }}>
+          Loading event...
+        </ThemedText>
+      </ThemedView>
+    );
+  }
 
   return (
     <ThemedView style={styles.container}>
@@ -635,10 +685,10 @@ export default function CreateEventScreen() {
 
         <Button
           onPress={handleSubmit}
-          disabled={createMutation.isPending || !title.trim() || !startDate}
+          disabled={saveMutation.isPending || !title.trim() || !startDate}
           style={styles.submitButton}
         >
-          {createMutation.isPending ? "Creating..." : "Create Event"}
+          {saveMutation.isPending ? (isEditMode ? "Saving..." : "Creating...") : (isEditMode ? "Save Changes" : "Create Event")}
         </Button>
       </ScrollView>
       
