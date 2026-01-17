@@ -9,6 +9,7 @@ import {
   Platform,
   Modal,
   ActivityIndicator,
+  Switch,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
@@ -48,6 +49,9 @@ export default function CreateEventScreen() {
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [address, setAddress] = useState("");
   const [imageUrl, setImageUrl] = useState("");
+  const [ctaButtonText, setCtaButtonText] = useState("");
+  const [ctaButtonLink, setCtaButtonLink] = useState("");
+  const [showCtaSection, setShowCtaSection] = useState(false);
   
   const [startDate, setStartDate] = useState<Date | null>(null);
   const [startTime, setStartTime] = useState<Date | null>(null);
@@ -75,6 +79,11 @@ export default function CreateEventScreen() {
       setSelectedTag(existingEvent.tags || null);
       setAddress(existingEvent.address || "");
       setImageUrl(existingEvent.imageUrl || "");
+      setCtaButtonText(existingEvent.ctaButtonText || "");
+      setCtaButtonLink(existingEvent.ctaButtonLink || "");
+      if (existingEvent.ctaButtonText || existingEvent.ctaButtonLink) {
+        setShowCtaSection(true);
+      }
       if (existingEvent.startDate) {
         const start = new Date(existingEvent.startDate);
         setStartDate(start);
@@ -232,6 +241,8 @@ export default function CreateEventScreen() {
         tags: selectedTag || undefined,
         address,
         imageUrl: imageUrl || undefined,
+        ctaButtonText: ctaButtonText || undefined,
+        ctaButtonLink: ctaButtonLink || undefined,
         regionId: regionId,
         organizerId: user?.id,
         listingId: selectedListingId || undefined,
@@ -273,6 +284,14 @@ export default function CreateEventScreen() {
     }
     if (!startDate) {
       showAlert("Error", "Please select a start date");
+      return;
+    }
+    if (showCtaSection && ctaButtonText && !ctaButtonLink) {
+      showAlert("Error", "Please enter a link for your call-to-action button");
+      return;
+    }
+    if (showCtaSection && ctaButtonLink && !ctaButtonText) {
+      showAlert("Error", "Please enter button text for your call-to-action");
       return;
     }
     saveMutation.mutate();
@@ -626,6 +645,69 @@ export default function CreateEventScreen() {
           />
         </View>
 
+        <ThemedText type="h2" style={[styles.sectionTitle, { marginTop: Spacing.xl }]}>
+          Call-to-Action Button
+        </ThemedText>
+
+        <View style={styles.toggleRow}>
+          <View style={{ flex: 1 }}>
+            <ThemedText type="body">Add a custom button</ThemedText>
+            <ThemedText type="caption" style={{ color: theme.textSecondary }}>
+              Link to tickets, registration, or more info
+            </ThemedText>
+          </View>
+          <Switch
+            value={showCtaSection}
+            onValueChange={setShowCtaSection}
+            trackColor={{ false: theme.border, true: Colors.light.forest + "50" }}
+            thumbColor={showCtaSection ? Colors.light.forest : theme.backgroundSecondary}
+          />
+        </View>
+
+        {showCtaSection ? (
+          <View style={styles.ctaSection}>
+            <View style={styles.inputGroup}>
+              <ThemedText type="caption" style={[styles.label, { color: theme.textSecondary }]}>
+                Button Text
+              </ThemedText>
+              <TextInput
+                style={[styles.input, { backgroundColor: theme.backgroundDefault, color: theme.text, borderColor: theme.border }]}
+                placeholder="e.g., Get Tickets, Register Now, Learn More"
+                placeholderTextColor={theme.textSecondary}
+                value={ctaButtonText}
+                onChangeText={setCtaButtonText}
+              />
+            </View>
+            <View style={styles.inputGroup}>
+              <ThemedText type="caption" style={[styles.label, { color: theme.textSecondary }]}>
+                Button Link
+              </ThemedText>
+              <TextInput
+                style={[styles.input, { backgroundColor: theme.backgroundDefault, color: theme.text, borderColor: theme.border }]}
+                placeholder="https://example.com/tickets"
+                placeholderTextColor={theme.textSecondary}
+                value={ctaButtonLink}
+                onChangeText={setCtaButtonLink}
+                autoCapitalize="none"
+                keyboardType="url"
+              />
+            </View>
+            {ctaButtonText && ctaButtonLink ? (
+              <View style={styles.ctaPreviewContainer}>
+                <ThemedText type="caption" style={{ color: theme.textSecondary, marginBottom: Spacing.sm }}>
+                  Preview:
+                </ThemedText>
+                <View style={[styles.ctaPreview, { backgroundColor: Colors.light.accent }]}>
+                  <ThemedText type="body" style={styles.ctaPreviewText}>
+                    {ctaButtonText}
+                  </ThemedText>
+                  <Feather name="external-link" size={16} color="#FFFFFF" />
+                </View>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+
         {userListings.length > 0 ? (
           <>
             <ThemedText type="h2" style={[styles.sectionTitle, { marginTop: Spacing.xl }]}>
@@ -840,5 +922,31 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.md,
     borderRadius: BorderRadius.md,
     alignItems: "center",
+  },
+  toggleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: Spacing.md,
+    marginBottom: Spacing.md,
+  },
+  ctaSection: {
+    marginBottom: Spacing.md,
+  },
+  ctaPreviewContainer: {
+    marginTop: Spacing.sm,
+  },
+  ctaPreview: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: Spacing.sm,
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    borderRadius: BorderRadius.md,
+  },
+  ctaPreviewText: {
+    color: "#FFFFFF",
+    fontWeight: "600",
   },
 });

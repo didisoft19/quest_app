@@ -48,6 +48,8 @@ type EventData = {
   longitude?: string;
   startDate: string;
   endDate?: string;
+  ctaButtonText?: string;
+  ctaButtonLink?: string;
   isFeatured?: boolean;
   rsvpCount?: number;
   isRsvped?: boolean;
@@ -363,6 +365,21 @@ export default function EventDetailScreen() {
             </View>
           ) : null}
 
+          {event.ctaButtonText && event.ctaButtonLink ? (
+            <Pressable
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                Linking.openURL(event.ctaButtonLink!);
+              }}
+              style={[styles.ctaButton, { backgroundColor: Colors.light.accent }]}
+            >
+              <ThemedText type="body" style={styles.ctaButtonText}>
+                {event.ctaButtonText}
+              </ThemedText>
+              <Feather name="external-link" size={18} color="#FFFFFF" />
+            </Pressable>
+          ) : null}
+
           <View style={styles.actionButtons}>
             <Button
               onPress={handleRsvp}
@@ -591,4 +608,18 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.lg,
   },
   submitButton: {},
+  ctaButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: Spacing.sm,
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    borderRadius: BorderRadius.md,
+    marginBottom: Spacing.lg,
+  },
+  ctaButtonText: {
+    color: "#FFFFFF",
+    fontWeight: "600",
+  },
 });

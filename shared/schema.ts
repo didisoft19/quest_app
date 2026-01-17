@@ -73,6 +73,8 @@ export const events = pgTable("events", {
   longitude: text("longitude"),
   startDate: timestamp("start_date").notNull(),
   endDate: timestamp("end_date"),
+  ctaButtonText: text("cta_button_text"),
+  ctaButtonLink: text("cta_button_link"),
   isFeatured: boolean("is_featured").default(false),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
