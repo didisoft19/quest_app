@@ -17,7 +17,6 @@ import * as Linking from "expo-linking";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Card } from "@/components/Card";
-import { Button } from "@/components/Button";
 import { useTheme } from "@/hooks/useTheme";
 import { useAuth } from "@/context/AuthContext";
 import { Spacing, BorderRadius, Colors } from "@/constants/theme";
@@ -148,7 +147,7 @@ export default function BusinessAnalyticsScreen() {
       </View>
 
       {analytics?.verifiedListings ? (
-        <Card elevation={1} style={[styles.highlightCard, { backgroundColor: Colors.light.forest + "15" }]}>
+        <Card elevation={1} style={{ ...styles.highlightCard, backgroundColor: Colors.light.forest + "15" }}>
           <Feather name="check-circle" size={24} color={Colors.light.forest} />
           <View style={{ flex: 1 }}>
             <ThemedText type="h4" style={{ color: Colors.light.forest }}>
@@ -162,16 +161,15 @@ export default function BusinessAnalyticsScreen() {
       ) : null}
 
       {(analytics?.totalRsvps || 0) > 0 ? (
-        <Button
+        <Pressable
           onPress={() => handleExportRsvps()}
-          variant="outline"
-          style={styles.exportButton}
+          style={[styles.exportButton, { borderColor: Colors.light.forest, borderWidth: 1 }]}
         >
           <Feather name="download" size={18} color={Colors.light.forest} />
           <ThemedText type="body" style={{ color: Colors.light.forest, marginLeft: Spacing.sm }}>
             Export All RSVPs (CSV)
           </ThemedText>
-        </Button>
+        </Pressable>
       ) : null}
     </View>
   );
@@ -413,6 +411,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginTop: Spacing.md,
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    borderRadius: BorderRadius.lg,
   },
   itemCard: {
     padding: Spacing.md,
@@ -463,7 +464,7 @@ const styles = StyleSheet.create({
   emptyState: {
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: Spacing.xxl,
+    paddingVertical: Spacing["2xl"],
     gap: Spacing.md,
   },
 });
