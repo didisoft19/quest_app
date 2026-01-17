@@ -371,19 +371,23 @@ export default function CreateEventScreen() {
                 type={pickerMode}
                 value={
                   pickerMode === "date"
-                    ? tempDate.toISOString().split("T")[0]
+                    ? `${tempDate.getFullYear()}-${String(tempDate.getMonth() + 1).padStart(2, "0")}-${String(tempDate.getDate()).padStart(2, "0")}`
                     : `${String(tempDate.getHours()).padStart(2, "0")}:${String(tempDate.getMinutes()).padStart(2, "0")}`
                 }
                 onChange={(e) => {
                   if (pickerMode === "date") {
-                    setTempDate(new Date(e.target.value));
-                  } else {
-                    const [hours, minutes] = e.target.value.split(":");
+                    const [year, month, day] = e.target.value.split("-").map(Number);
                     const newDate = new Date(tempDate);
-                    newDate.setHours(parseInt(hours), parseInt(minutes));
+                    newDate.setFullYear(year, month - 1, day);
+                    setTempDate(newDate);
+                  } else {
+                    const [hours, minutes] = e.target.value.split(":").map(Number);
+                    const newDate = new Date(tempDate);
+                    newDate.setHours(hours, minutes, 0, 0);
                     setTempDate(newDate);
                   }
                 }}
+                min={pickerMode === "date" ? `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(new Date().getDate()).padStart(2, "0")}` : undefined}
                 style={{
                   padding: 12,
                   fontSize: 16,
@@ -448,7 +452,7 @@ export default function CreateEventScreen() {
                 mode={pickerMode}
                 display="spinner"
                 onChange={handlePickerChange}
-                minimumDate={activeField.includes("start") ? new Date() : startDate || new Date()}
+                minimumDate={pickerMode === "date" ? (activeField.includes("start") ? new Date() : startDate || new Date()) : undefined}
               />
             </View>
           </View>
@@ -463,7 +467,7 @@ export default function CreateEventScreen() {
           mode={pickerMode}
           display="default"
           onChange={handlePickerChange}
-          minimumDate={activeField.includes("start") ? new Date() : startDate || new Date()}
+          minimumDate={pickerMode === "date" ? (activeField.includes("start") ? new Date() : startDate || new Date()) : undefined}
         />
       );
     }
