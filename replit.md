@@ -80,12 +80,25 @@ Preferred communication style: Simple, everyday language.
 - **Itineraries**: AI-generated travel plans
 - **Follows/RSVPs**: User relationship tables
 
+### Business Features
+- **Content Management**: Business accounts can create and edit their own listings and events
+  - Create screens: `CreateListingScreen.tsx`, `CreateEventScreen.tsx`
+  - Edit mode: Pass `listingId` or `eventId` route params to enable edit mode
+  - API endpoints: `PUT /api/listings/:id`, `PUT /api/events/:id` (owner only)
+- **Business Analytics** (`BusinessAnalyticsScreen.tsx`): View performance metrics for owned content
+  - Overview tab: Total views, followers, RSVPs, verification status
+  - Listings tab: Individual listing stats with edit button
+  - Events tab: Individual event stats with RSVP export and edit button
+  - Access via Profile > Business Analytics
+
 ### Admin Features
 - **Region Management** (`AdminRegionsScreen.tsx`): Admins can add, edit, disable, or delete regions
   - Admin API endpoints: `GET/PUT/PATCH/DELETE /api/admin/regions/:id`
   - Disabled regions are hidden from regular users
   - Regions with listings/events cannot be deleted (foreign key constraint)
   - Access via Profile > Admin Tools > Manage Regions
+- **User Management** (`AdminUsersScreen.tsx`): Search and manage user accounts
+- **Content Management** (`AdminContentScreen.tsx`): Review, verify, and feature listings/events
 
 ### Key Design Patterns
 - Shared types between client and server via `shared/` directory
