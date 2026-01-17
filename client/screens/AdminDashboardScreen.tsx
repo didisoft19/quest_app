@@ -102,7 +102,11 @@ export default function AdminDashboardScreen() {
         </View>
 
         {stats?.pendingVerification ? (
-          <Card elevation={1} style={{ ...styles.alertCard, backgroundColor: Colors.light.accent + "15" }}>
+          <Card 
+            elevation={1} 
+            style={{ ...styles.alertCard, backgroundColor: Colors.light.accent + "15" }}
+            onPress={() => (navigation as any).navigate("AdminContent")}
+          >
             <Feather name="alert-circle" size={20} color={Colors.light.accent} />
             <View style={{ flex: 1 }}>
               <ThemedText type="body" style={{ fontWeight: "600" }}>
