@@ -9,10 +9,13 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Feather } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import * as Linking from "expo-linking";
+import type { RootStackParamList } from "@/navigation/RootStackNavigator";
 
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
@@ -57,6 +60,7 @@ type TabType = "overview" | "listings" | "events";
 export default function BusinessAnalyticsScreen() {
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { theme } = useTheme();
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<TabType>("overview");
@@ -213,6 +217,12 @@ export default function BusinessAnalyticsScreen() {
                   ) : null}
                 </View>
               </View>
+              <Pressable
+                onPress={() => navigation.navigate("CreateListing", { listingId: listing.id })}
+                style={[styles.editButton, { backgroundColor: Colors.light.primary + "15" }]}
+              >
+                <Feather name="edit-2" size={16} color={Colors.light.primary} />
+              </Pressable>
             </View>
             <View style={styles.statsRow}>
               <View style={styles.statItem}>
@@ -275,6 +285,12 @@ export default function BusinessAnalyticsScreen() {
                   ) : null}
                 </View>
               </View>
+              <Pressable
+                onPress={() => navigation.navigate("CreateEvent", { eventId: event.id })}
+                style={[styles.editButton, { backgroundColor: Colors.light.primary + "15" }]}
+              >
+                <Feather name="edit-2" size={16} color={Colors.light.primary} />
+              </Pressable>
             </View>
             <View style={styles.statsRow}>
               <View style={styles.statItem}>
@@ -466,5 +482,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingVertical: Spacing["2xl"],
     gap: Spacing.md,
+  },
+  editButton: {
+    padding: Spacing.sm,
+    borderRadius: BorderRadius.md,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });
