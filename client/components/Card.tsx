@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { StyleSheet, Pressable, ViewStyle } from "react-native";
+import { StyleSheet, Pressable, View, ViewStyle } from "react-native";
 
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
@@ -51,20 +51,8 @@ export function Card({
     setIsPressed(false);
   };
 
-  return (
-    <Pressable
-      onPress={onPress}
-      onPressIn={handlePressIn}
-      onPressOut={handlePressOut}
-      style={[
-        styles.card,
-        {
-          backgroundColor: cardBackgroundColor,
-          transform: [{ scale: isPressed ? 0.98 : 1 }],
-        },
-        style,
-      ]}
-    >
+  const cardContent = (
+    <>
       {title ? (
         <ThemedText type="h4" style={styles.cardTitle}>
           {title}
@@ -76,7 +64,39 @@ export function Card({
         </ThemedText>
       ) : null}
       {children}
-    </Pressable>
+    </>
+  );
+
+  if (onPress) {
+    return (
+      <Pressable
+        onPress={onPress}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        style={[
+          styles.card,
+          {
+            backgroundColor: cardBackgroundColor,
+            transform: [{ scale: isPressed ? 0.98 : 1 }],
+          },
+          style,
+        ]}
+      >
+        {cardContent}
+      </Pressable>
+    );
+  }
+
+  return (
+    <View
+      style={[
+        styles.card,
+        { backgroundColor: cardBackgroundColor },
+        style,
+      ]}
+    >
+      {cardContent}
+    </View>
   );
 }
 
