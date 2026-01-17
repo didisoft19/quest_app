@@ -29,8 +29,8 @@ export type RootStackParamList = {
   Notifications: undefined;
   CategoryListings: { category: string };
   Settings: undefined;
-  CreateListing: undefined;
-  CreateEvent: undefined;
+  CreateListing: { listingId?: number } | undefined;
+  CreateEvent: { eventId?: number } | undefined;
   VirtualTour: { tourId: string; title?: string };
   AdminDashboard: undefined;
   AdminRegions: undefined;

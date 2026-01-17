@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   StyleSheet,
@@ -7,13 +7,16 @@ import {
   Pressable,
   Alert,
   Switch,
+  Platform,
+  ActivityIndicator,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import type { RootStackParamList } from "@/navigation/RootStackNavigator";
 
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
@@ -39,9 +42,13 @@ export default function CreateListingScreen() {
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const navigation = useNavigation();
+  const route = useRoute<RouteProp<RootStackParamList, "CreateListing">>();
   const { theme } = useTheme();
   const { selectedRegion } = useRegion();
   const { user } = useAuth();
+
+  const listingId = route.params?.listingId;
+  const isEditMode = !!listingId;
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -58,19 +65,62 @@ export default function CreateListingScreen() {
   const listingRegionId = isBusiness ? user?.registeredRegionId : selectedRegion?.id;
   const listingRegionName = isBusiness ? user?.registeredRegionName : selectedRegion?.name;
 
+  const { data: existingListing, isLoading: isLoadingListing } = useQuery({
+    queryKey: ["/api/listings", listingId],
+    queryFn: async () => {
+      const response = await fetch(`${process.env.EXPO_PUBLIC_DOMAIN ? `https://${process.env.EXPO_PUBLIC_DOMAIN}` : ''}/api/listings/${listingId}`);
+      return response.json();
+    },
+    enabled: isEditMode,
+  });
+
+  useEffect(() => {
+    if (existingListing && isEditMode) {
+      setTitle(existingListing.title || "");
+      setDescription(existingListing.description || "");
+      setCategory(existingListing.category === "business" ? "business" : "tourism");
+      setSelectedTag(existingListing.tags || null);
+      setAddress(existingListing.address || "");
+      setImageUrl(existingListing.imageUrl || "");
+      setVirtualTourId(existingListing.virtualTourId || "");
+      setCtaButtonText(existingListing.ctaButtonText || "");
+      setCtaButtonLink(existingListing.ctaButtonLink || "");
+      if (existingListing.ctaButtonText || existingListing.ctaButtonLink) {
+        setShowCtaSection(true);
+      }
+    }
+  }, [existingListing, isEditMode]);
+
+  useEffect(() => {
+    if (isEditMode) {
+      navigation.setOptions({ headerTitle: "Edit Listing" });
+    }
+  }, [isEditMode, navigation]);
+
   const { data: tagsData } = useQuery<Record<string, { id: number; name: string; group: string }[]>>({
     queryKey: ["/api/business-tags"],
   });
 
-  const createMutation = useMutation({
+  const showAlert = (title: string, message: string, onOk?: () => void) => {
+    if (Platform.OS === "web") {
+      window.alert(`${title}: ${message}`);
+      if (onOk) onOk();
+    } else {
+      Alert.alert(title, message, onOk ? [{ text: "OK", onPress: onOk }] : undefined);
+    }
+  };
+
+  const saveMutation = useMutation({
     mutationFn: async () => {
-      if (!listingRegionId) {
+      const regionId = isEditMode ? existingListing?.regionId : listingRegionId;
+      if (!regionId && !isEditMode) {
         throw new Error(isBusiness 
           ? "Your account is not registered to a region. Please contact support."
           : "Please select a region first"
         );
       }
-      const response = await apiRequest("POST", "/api/listings", {
+
+      const payload = {
         title,
         description,
         category: category === "business" ? "business" : "attraction",
@@ -80,46 +130,63 @@ export default function CreateListingScreen() {
         virtualTourId: virtualTourId || undefined,
         ctaButtonText: ctaButtonText || undefined,
         ctaButtonLink: ctaButtonLink || undefined,
-        regionId: listingRegionId,
+        regionId: regionId,
         userId: user?.id,
-      });
-      return response.json();
+      };
+
+      if (isEditMode) {
+        const response = await apiRequest("PUT", `/api/listings/${listingId}`, payload);
+        return response.json();
+      } else {
+        const response = await apiRequest("POST", "/api/listings", payload);
+        return response.json();
+      }
     },
     onSuccess: () => {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       queryClient.invalidateQueries({ queryKey: ["/api/listings"] });
       queryClient.invalidateQueries({ queryKey: ["/api/discover"] });
-      Alert.alert("Success", "Your listing has been created!", [
-        { text: "OK", onPress: () => navigation.goBack() },
-      ]);
+      queryClient.invalidateQueries({ queryKey: ["/api/business/listings-stats"] });
+      showAlert("Success", isEditMode ? "Your listing has been updated!" : "Your listing has been created!", () => navigation.goBack());
     },
     onError: (error: Error) => {
-      Alert.alert("Error", error.message || "Failed to create listing");
+      showAlert("Error", error.message || `Failed to ${isEditMode ? "update" : "create"} listing`);
     },
   });
 
   const handleSubmit = () => {
     if (!title.trim()) {
-      Alert.alert("Error", "Please enter a title");
+      showAlert("Error", "Please enter a title");
       return;
     }
-    if (!listingRegionId) {
-      Alert.alert("Error", isBusiness 
+    if (!isEditMode && !listingRegionId) {
+      showAlert("Error", isBusiness 
         ? "Your account is not registered to a region"
         : "Please select a region from the Discover tab first"
       );
       return;
     }
     if (showCtaSection && ctaButtonText && !ctaButtonLink) {
-      Alert.alert("Error", "Please enter a link for your call-to-action button");
+      showAlert("Error", "Please enter a link for your call-to-action button");
       return;
     }
     if (showCtaSection && ctaButtonLink && !ctaButtonText) {
-      Alert.alert("Error", "Please enter button text for your call-to-action");
+      showAlert("Error", "Please enter button text for your call-to-action");
       return;
     }
-    createMutation.mutate();
+    saveMutation.mutate();
   };
+
+  if (isEditMode && isLoadingListing) {
+    return (
+      <ThemedView style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
+        <ActivityIndicator size="large" color={Colors.light.primary} />
+        <ThemedText type="body" style={{ marginTop: Spacing.md, color: theme.textSecondary }}>
+          Loading listing...
+        </ThemedText>
+      </ThemedView>
+    );
+  }
 
   return (
     <ThemedView style={styles.container}>
@@ -375,10 +442,10 @@ export default function CreateListingScreen() {
 
         <Button
           onPress={handleSubmit}
-          disabled={createMutation.isPending || !title.trim()}
+          disabled={saveMutation.isPending || !title.trim()}
           style={styles.submitButton}
         >
-          {createMutation.isPending ? "Creating..." : "Create Listing"}
+          {saveMutation.isPending ? (isEditMode ? "Saving..." : "Creating...") : (isEditMode ? "Save Changes" : "Create Listing")}
         </Button>
       </ScrollView>
     </ThemedView>
