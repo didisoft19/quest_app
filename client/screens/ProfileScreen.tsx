@@ -174,6 +174,25 @@ export default function ProfileScreen() {
       </Pressable>
 
       <View style={styles.guestSettingsContainer}>
+        {Platform.OS === "web" && !isInstalled ? (
+          <Pressable
+            onPress={canInstall ? handleInstallApp : undefined}
+            style={[
+              styles.settingsItem,
+              { backgroundColor: Colors.light.link + "15" },
+            ]}
+          >
+            <Feather name="download" size={20} color={Colors.light.link} />
+            <ThemedText type="body" style={{ flex: 1, color: Colors.light.link, fontWeight: "600" }}>
+              {canInstall ? "Install Quest App" : "Add to Home Screen"}
+            </ThemedText>
+            <View style={[styles.installBadge, { backgroundColor: Colors.light.link }]}>
+              <ThemedText type="caption" style={{ color: "#fff", fontWeight: "600" }}>
+                {canInstall ? "Install" : "How-to"}
+              </ThemedText>
+            </View>
+          </Pressable>
+        ) : null}
         <View
           style={[
             styles.settingsItem,

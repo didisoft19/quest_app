@@ -45,6 +45,10 @@ function injectPWATags() {
   
   let html = fs.readFileSync(distIndexPath, 'utf-8');
   
+  html = html.replace(/<meta name="theme-color"[^>]*>/g, '');
+  html = html.replace(/<meta name="description"[^>]*>/g, '');
+  html = html.replace(/<link rel="icon"[^>]*>/g, '');
+  
   if (html.includes('rel="manifest"')) {
     console.log('PWA tags already present, skipping injection.');
   } else {
