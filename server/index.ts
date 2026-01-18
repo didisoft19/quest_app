@@ -67,6 +67,23 @@ function setupCompression(app: express.Application) {
   }));
 }
 
+function setupCacheBusting(app: express.Application) {
+  app.use((req, res, next) => {
+    if (req.path === '/service-worker.js') {
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+    } else if (req.path === '/manifest.json') {
+      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+    } else if (req.path.match(/\.(js|css)$/) && req.path.includes('_expo')) {
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    } else if (req.path === '/' || req.path === '/index.html') {
+      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+    }
+    next();
+  });
+}
+
 function setupRateLimiting(app: express.Application) {
   app.use('/api', (req, res, next) => {
     const clientId = getClientIdentifier(req);
@@ -274,6 +291,7 @@ function setupErrorHandler(app: express.Application) {
 
 (async () => {
   setupCompression(app);
+  setupCacheBusting(app);
   setupCors(app);
   setupBodyParsing(app);
   setupRateLimiting(app);
