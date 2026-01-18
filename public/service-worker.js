@@ -1,6 +1,6 @@
-const CACHE_NAME = 'quest-pwa-v1';
-const STATIC_CACHE = 'quest-static-v1';
-const DYNAMIC_CACHE = 'quest-dynamic-v1';
+const CACHE_NAME = 'quest-pwa-v2';
+const STATIC_CACHE = 'quest-static-v2';
+const DYNAMIC_CACHE = 'quest-dynamic-v2';
 
 const STATIC_ASSETS = [
   '/',
