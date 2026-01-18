@@ -23,7 +23,17 @@
     },
     "web": {
       "output": "single",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/favicon.png",
+      "name": "Quest - Discover Nigeria",
+      "shortName": "Quest",
+      "description": "Explore Nigerian destinations through immersive virtual tours and AI-powered trip planning",
+      "lang": "en",
+      "themeColor": "#1B7F79",
+      "backgroundColor": "#121212",
+      "display": "standalone",
+      "orientation": "portrait",
+      "startUrl": "/",
+      "scope": "/"
     },
     "plugins": [
       [

@@ -14,6 +14,7 @@ import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { EmptyState } from "@/components/EmptyState";
 import { KeyboardAwareScrollViewCompat } from "@/components/KeyboardAwareScrollViewCompat";
+import { PWAInstallPrompt } from "@/components/PWAInstallPrompt";
 import { useTheme } from "@/hooks/useTheme";
 import { useAuth } from "@/context/AuthContext";
 import { useRegion } from "@/context/RegionContext";
@@ -544,6 +545,7 @@ export default function ProfileScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <PWAInstallPrompt />
         {renderProfileHeader()}
         {renderTabs()}
         <View style={styles.contentContainer}>{renderTabContent()}</View>

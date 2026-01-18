@@ -17,6 +17,9 @@ import { AuthProvider } from "@/context/AuthContext";
 import { RegionProvider } from "@/context/RegionContext";
 import { ThemeProvider } from "@/context/ThemeContext";
 import { Colors } from "@/constants/theme";
+import { registerServiceWorker } from "@/lib/pwa";
+
+registerServiceWorker();
 
 export default function App() {
   const [fontsLoaded, setFontsLoaded] = useState(false);
