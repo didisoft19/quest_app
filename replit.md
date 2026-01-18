@@ -138,3 +138,30 @@ Preferred communication style: Simple, everyday language.
 - expo-linear-gradient for visual effects
 - react-native-webview for DreemVR virtual tour embedding
 - react-native-maps for listing location maps
+
+### Progressive Web App (PWA)
+Quest supports PWA installation for web users, enabling offline access and native-like experience.
+
+**PWA Files:**
+- `public/manifest.json` - PWA web app manifest with app metadata, icons, and theme colors
+- `public/service-worker.js` - Service worker for offline caching (network-first for API, cache-first for images)
+- `public/pwa-icons/` - Icon assets in multiple sizes (72x72 to 512x512)
+- `client/lib/pwa.ts` - Service worker registration and install prompt utilities
+- `client/components/PWAInstallPrompt.tsx` - UI component prompting users to install the app
+
+**PWA Features:**
+- Installable to home screen on mobile and desktop
+- Offline caching for static assets and API responses
+- Native-like standalone display mode
+- Theme color (#1B7F79) and background color (#121212) matching app theme
+- Apple touch icon support for iOS
+
+**Caching Strategy:**
+- Static assets: Cache-first (images, icons)
+- API endpoints: Network-first with fallback to cache
+- Dynamic content: Stale-while-revalidate
+
+**Install Prompt:**
+- Shows on Profile screen for web users
+- Appears when browser detects installability
+- Can be dismissed (shows "Later" option)
