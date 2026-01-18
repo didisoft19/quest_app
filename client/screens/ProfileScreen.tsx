@@ -15,6 +15,7 @@ import { Card } from "@/components/Card";
 import { EmptyState } from "@/components/EmptyState";
 import { KeyboardAwareScrollViewCompat } from "@/components/KeyboardAwareScrollViewCompat";
 import { PWAInstallPrompt } from "@/components/PWAInstallPrompt";
+import { setupInstallPrompt, promptInstall, isPWAInstalled } from "@/lib/pwa";
 import { useTheme } from "@/hooks/useTheme";
 import { useAuth } from "@/context/AuthContext";
 import { useRegion } from "@/context/RegionContext";
@@ -39,6 +40,25 @@ export default function ProfileScreen() {
   const navigation = useNavigation();
 
   const [activeTab, setActiveTab] = useState<ProfileTab>("itineraries");
+  const [canInstall, setCanInstall] = useState(false);
+  const [isInstalled, setIsInstalled] = useState(false);
+
+  React.useEffect(() => {
+    if (Platform.OS !== "web") return;
+    setIsInstalled(isPWAInstalled());
+    const cleanup = setupInstallPrompt((installable) => {
+      setCanInstall(installable);
+    });
+    return cleanup;
+  }, []);
+
+  const handleInstallApp = async () => {
+    const accepted = await promptInstall();
+    if (accepted) {
+      setCanInstall(false);
+      setIsInstalled(true);
+    }
+  };
 
   const { data: itineraries = [] } = useQuery<any[]>({
     queryKey: ["/api/itineraries", user?.id],
@@ -400,6 +420,26 @@ export default function ProfileScreen() {
 
   const renderSettings = () => (
     <View style={styles.settingsContainer}>
+      {Platform.OS === "web" && !isInstalled && canInstall ? (
+        <Pressable
+          onPress={handleInstallApp}
+          style={[
+            styles.settingsItem,
+            { backgroundColor: Colors.light.link + "15" },
+          ]}
+        >
+          <Feather name="download" size={20} color={Colors.light.link} />
+          <ThemedText type="body" style={{ flex: 1, color: Colors.light.link, fontWeight: "600" }}>
+            Install Quest App
+          </ThemedText>
+          <View style={[styles.installBadge, { backgroundColor: Colors.light.link }]}>
+            <ThemedText type="caption" style={{ color: "#fff", fontWeight: "600" }}>
+              Install
+            </ThemedText>
+          </View>
+        </Pressable>
+      ) : null}
+
       <View
         style={[
           styles.settingsItem,
@@ -695,5 +735,10 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
     textTransform: "uppercase",
     letterSpacing: 1,
+  },
+  installBadge: {
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.xs,
+    borderRadius: BorderRadius.full,
   },
 });
