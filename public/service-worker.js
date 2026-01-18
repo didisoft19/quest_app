@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4';
 const CACHE_NAME = 'quest-pwa-' + CACHE_VERSION;
 const STATIC_CACHE = 'quest-static-' + CACHE_VERSION;
 const DYNAMIC_CACHE = 'quest-dynamic-' + CACHE_VERSION;
