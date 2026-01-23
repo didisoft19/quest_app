@@ -3,6 +3,7 @@ import compression from "compression";
 import type { Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { apiRateLimiter, getClientIdentifier } from "./rate-limiter";
+import { setupSecurityHeaders, setupETag } from "./security";
 import * as fs from "fs";
 import * as path from "path";
 
@@ -290,6 +291,8 @@ function setupErrorHandler(app: express.Application) {
 }
 
 (async () => {
+  setupSecurityHeaders(app);
+  setupETag(app);
   setupCompression(app);
   setupCacheBusting(app);
   setupCors(app);

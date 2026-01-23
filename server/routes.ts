@@ -1,10 +1,14 @@
 import type { Express } from "express";
 import { createServer, type Server } from "node:http";
 import { GoogleGenAI } from "@google/genai";
+import bcrypt from "bcrypt";
 import { storage } from "./storage";
 import { cache, getCacheKey, CACHE_TTL } from "./cache";
 import { aiRateLimiter, weatherRateLimiter, getClientIdentifier } from "./rate-limiter";
 import { hasPermission, Permissions, UserRole } from "../shared/permissions";
+import { validate, validators } from "./security";
+
+const SALT_ROUNDS = 12;
 
 const ai = new GoogleGenAI({
   apiKey: process.env.AI_INTEGRATIONS_GEMINI_API_KEY,
@@ -32,7 +36,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/regions", async (req, res) => {
+  app.post("/api/regions", validate(validators.createRegion), async (req, res) => {
     try {
       const region = await storage.createRegion(req.body);
       cache.invalidatePattern('regions');
@@ -267,7 +271,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/listings", async (req, res) => {
+  app.post("/api/listings", validate(validators.createListing), async (req, res) => {
     try {
       const { userId, regionId } = req.body;
       
@@ -458,7 +462,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/events", async (req, res) => {
+  app.post("/api/events", validate(validators.createEvent), async (req, res) => {
     try {
       const { organizerId, regionId } = req.body;
       
@@ -596,14 +600,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/events/:id/rsvp", async (req, res) => {
+  app.post("/api/events/:id/rsvp", validate(validators.createRsvp), async (req, res) => {
     try {
       const eventId = parseInt(req.params.id);
       const { email, userId } = req.body;
-
-      if (!email) {
-        return res.status(400).json({ error: "Email required" });
-      }
 
       const existingRsvp = await storage.getRsvp(eventId, userId, email);
       if (existingRsvp) {
@@ -910,11 +910,19 @@ Keep it personal and enthusiastic but practical. Focus on real experiences, not 
   });
 
   // User authentication routes
-  app.post("/api/auth/login", async (req, res) => {
+  app.post("/api/auth/login", validate(validators.login), async (req, res) => {
     try {
       const { username, password } = req.body;
       const user = await storage.getUserByUsername(username);
-      if (!user || user.password !== password) {
+      if (!user) {
+        return res.status(401).json({ error: "Invalid credentials" });
+      }
+      
+      const isValidPassword = user.password.startsWith('$2')
+        ? await bcrypt.compare(password, user.password)
+        : user.password === password;
+        
+      if (!isValidPassword) {
         return res.status(401).json({ error: "Invalid credentials" });
       }
       const { password: _, ...userWithoutPassword } = user;
@@ -925,17 +933,20 @@ Keep it personal and enthusiastic but practical. Focus on real experiences, not 
     }
   });
 
-  app.post("/api/auth/register", async (req, res) => {
+  app.post("/api/auth/register", validate(validators.register), async (req, res) => {
     try {
-      const { username, password, accountType, registeredRegionId } = req.body;
+      const { username, password, displayName, accountType, registeredRegionId } = req.body;
       const existingUser = await storage.getUserByUsername(username);
       if (existingUser) {
         return res.status(400).json({ error: "Username already taken" });
       }
+      
+      const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
+      
       const user = await storage.createUser({
         username,
-        password,
-        displayName: username,
+        password: hashedPassword,
+        displayName: displayName || username,
         accountType: accountType || "individual",
         registeredRegionId: registeredRegionId || null,
       });
