@@ -112,6 +112,23 @@ export const itineraries = pgTable("itineraries", {
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 
+export const media = pgTable("media", {
+  id: serial("id").primaryKey(),
+  key: text("key").notNull().unique(),
+  filename: text("filename").notNull(),
+  mimeType: text("mime_type").notNull(),
+  size: integer("size").notNull(),
+  url: text("url").notNull(),
+  userId: varchar("user_id").references(() => users.id),
+  entityType: text("entity_type"),
+  entityId: integer("entity_id"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+
+export const insertMediaSchema = createInsertSchema(media).omit({ id: true, createdAt: true });
+export type InsertMedia = z.infer<typeof insertMediaSchema>;
+export type Media = typeof media.$inferSelect;
+
 export const usersRelations = relations(users, ({ one, many }) => ({
   selectedRegion: one(regions, {
     fields: [users.selectedRegionId],

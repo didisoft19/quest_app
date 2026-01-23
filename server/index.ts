@@ -2,6 +2,7 @@ import express from "express";
 import compression from "compression";
 import type { Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
+import { registerUploadRoutes } from "./upload-routes";
 import { apiRateLimiter, getClientIdentifier } from "./rate-limiter";
 import { setupSecurityHeaders, setupETag } from "./security";
 import * as fs from "fs";
@@ -303,6 +304,7 @@ function setupErrorHandler(app: express.Application) {
   configureExpoAndLanding(app);
 
   const server = await registerRoutes(app);
+  registerUploadRoutes(app);
 
   setupErrorHandler(app);
 

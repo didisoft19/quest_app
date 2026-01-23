@@ -8,6 +8,7 @@ import {
   itineraries,
   businessTags,
   eventTags,
+  media,
   type User,
   type InsertUser,
   type Region,
@@ -23,6 +24,8 @@ import {
   type Itinerary,
   type InsertItinerary,
   type BusinessTag,
+  type Media,
+  type InsertMedia,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, gte, lte, sql, inArray } from "drizzle-orm";
@@ -784,6 +787,31 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(rsvps.createdAt));
 
     return eventRsvps;
+  }
+
+  async createMedia(mediaData: InsertMedia): Promise<Media> {
+    const [newMedia] = await db.insert(media).values(mediaData).returning();
+    return newMedia;
+  }
+
+  async getMedia(id: number): Promise<Media | undefined> {
+    const [result] = await db.select().from(media).where(eq(media.id, id));
+    return result;
+  }
+
+  async getMediaByKey(key: string): Promise<Media | undefined> {
+    const [result] = await db.select().from(media).where(eq(media.key, key));
+    return result;
+  }
+
+  async deleteMedia(id: number): Promise<void> {
+    await db.delete(media).where(eq(media.id, id));
+  }
+
+  async getMediaForEntity(entityType: string, entityId: number): Promise<Media[]> {
+    return db.select().from(media).where(
+      and(eq(media.entityType, entityType), eq(media.entityId, entityId))
+    );
   }
 }
 
