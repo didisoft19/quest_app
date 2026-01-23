@@ -56,6 +56,34 @@ Preferred communication style: Simple, everyday language.
 - Add CDN for static assets and image optimization
 - Consider message queues for background processing (notifications, AI jobs)
 
+### Security Architecture (`server/security.ts`)
+
+#### Input Validation
+- **express-validator**: All API endpoints validate request body, params, and query strings
+- **Validation Rules**:
+  - Username: 3-50 characters, alphanumeric and underscores only
+  - Password: 8+ characters, requires uppercase, lowercase, and number
+  - Email: Valid email format
+  - Title/description: Length limits (200/5000 chars) with XSS sanitization
+  - Region IDs: Must be valid integers
+
+#### Password Security
+- **bcrypt**: 12 salt rounds for password hashing
+- **Migration-safe**: Supports both legacy plain text and new hashed passwords during transition
+
+#### Security Headers (helmet middleware)
+- **CSP**: Restricts script/style sources, allows DreemVR iframes
+- **HSTS**: 1-year max-age with includeSubDomains
+- **X-Frame-Options**: SAMEORIGIN
+- **X-Content-Type-Options**: nosniff
+- **X-XSS-Protection**: Enabled in block mode
+- **Permissions-Policy**: Restricts camera/microphone access
+
+#### Request Protection
+- **Body Size Limits**: 10KB JSON, 50KB for URL-encoded data
+- **Rate Limiting**: Already documented in Scalability section
+- **ETag Support**: Automatic response caching with weak ETags
+
 ### User Roles & Permissions (`shared/permissions.ts`)
 
 | Role | Description | Key Capabilities |
