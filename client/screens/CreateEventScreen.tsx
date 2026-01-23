@@ -23,6 +23,7 @@ import type { RootStackParamList } from "@/navigation/RootStackNavigator";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Button } from "@/components/Button";
+import { ImageUploader } from "@/components/ImageUploader";
 import { useTheme } from "@/hooks/useTheme";
 import { useRegion } from "@/context/RegionContext";
 import { useAuth } from "@/context/AuthContext";
@@ -636,16 +637,14 @@ export default function CreateEventScreen() {
 
         <View style={styles.inputGroup}>
           <ThemedText type="caption" style={[styles.label, { color: theme.textSecondary }]}>
-            Event Image URL
+            Event Image
           </ThemedText>
-          <TextInput
-            style={[styles.input, { backgroundColor: theme.backgroundDefault, color: theme.text, borderColor: theme.border }]}
-            placeholder="https://example.com/image.jpg"
-            placeholderTextColor={theme.textSecondary}
+          <ImageUploader
             value={imageUrl}
-            onChangeText={setImageUrl}
-            autoCapitalize="none"
-            keyboardType="url"
+            onChange={setImageUrl}
+            userId={user?.id}
+            folder="events"
+            placeholder="Add Event Image"
           />
         </View>
 
