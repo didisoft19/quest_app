@@ -159,6 +159,25 @@ Preferred communication style: Simple, everyday language.
 - VR badge automatically shown on listing cards with virtual tours
 - Helper functions: `getDreemVRUrl()`, `extractDreemVRCode()`, `hasVirtualTour()`
 
+### Image Upload with Cloudflare R2 (`server/r2.ts`, `server/upload-routes.ts`)
+- **Storage**: Cloudflare R2 (S3-compatible) for media files
+- **Compression**: Images automatically compressed to max 1920x1080 with 85% quality using Sharp
+- **File Types**: JPEG, PNG, GIF, WebP supported (max 10MB)
+- **API Endpoints**:
+  - `GET /api/upload/status` - Check if R2 is configured
+  - `POST /api/upload` - Single file upload with compression
+  - `POST /api/upload/multiple` - Batch upload (up to 10 files)
+  - `DELETE /api/upload/:id` - Delete uploaded file
+- **Database**: Media records tracked in `media` table with key, URL, size, and entity associations
+- **Frontend**: `ImageUploader` component with camera/gallery picker, used in Create Listing/Event screens
+
+**Required Environment Variables:**
+- `CLOUDFLARE_ACCOUNT_ID` - Cloudflare account identifier
+- `CLOUDFLARE_R2_ACCESS_KEY_ID` - R2 API access key
+- `CLOUDFLARE_R2_SECRET_ACCESS_KEY` - R2 API secret key
+- `CLOUDFLARE_R2_BUCKET_NAME` - R2 bucket name (e.g., "quest-media")
+- `CLOUDFLARE_R2_PUBLIC_URL` - Public URL for serving uploaded files
+
 ### Third-Party Expo Modules
 - expo-image for optimized image loading
 - expo-calendar for event integration
